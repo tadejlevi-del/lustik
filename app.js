@@ -158,18 +158,18 @@ function refreshLocalProfile() {
   const achs = computeAchievements(s);
   document.getElementById('achievements-wrap').innerHTML = achs.length
     ? achs.map(a => `<span class="badge-ach">${a}</span>`).join('')
-    : '<span style="font-size:0.8rem; color:#64748b;">Odigraj igre za odklepanje dosežkov!</span>';
+    : '<span style="font-size:0.8rem; color:#94a3b8;">Odigraj igre za odklepanje dosežkov!</span>';
 
   const hist = getHistory();
   const hList = document.getElementById('history-list');
   if (!hist.length) {
-    hList.innerHTML = '<div style="color:#64748b; text-align:center; padding:12px;">Še ni zabeleženih iger.</div>';
+    hList.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:12px;">Še ni zabeleženih iger.</div>';
   } else {
     hList.innerHTML = hist.map(g => {
       const dateStr = new Date(g.timestamp).toLocaleString('sl-SI', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
       const label = g.isOnline ? 'Spletna soba' : ({ easy: 'AI Lahka', medium: 'AI Srednja', hard: 'AI Težka' }[g.difficulty] || 'AI');
       return `<div class="history-item ${g.won ? 'win' : 'loss'}">
-        <div><b>${g.won ? 'Zmaga' : 'Poraz'}</b> (${g.mode} igralci · ${label})<br><small style="color:#94a3b8;">${dateStr}</small></div>
+        <div><b>${g.won ? 'Zmaga' : 'Poraz'}</b> (${g.mode} igralci · ${label})<br><small style="color:#cbd5e1;">${dateStr}</small></div>
         <div style="font-weight:800; color:${g.won ? '#4ade80' : '#f87171'};">${g.myScore} : ${g.oppScore}</div>
       </div>`;
     }).join('');
@@ -212,7 +212,7 @@ async function fetchLeaderboard() {
           <img src="${p.photoURL || GUEST_AVATAR}" alt="">
           <span>${p.name}</span>
         </div>
-        <div><b>${p.stats.won} zmag</b> <small style="color:#94a3b8;">(${rate}% | ${p.stats.totalPoints || 0} t.)</small></div>
+        <div><b>${p.stats.won} zmag</b> <small style="color:#cbd5e1;">(${rate}% | ${p.stats.totalPoints || 0} t.)</small></div>
       </div>`;
     }).join('');
   } catch (e) {
@@ -239,7 +239,7 @@ window.switchTab = (tab) => {
 };
 
 /* =========================================================================
-   STANJE IGRE IN NARAVNO POSTAVLJANJE KART NA MIZO
+   STANJE IGRE
    ========================================================================= */
 const SUITS = ['♥', '♦', '♣', '♠'];
 const RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -252,7 +252,6 @@ let mpRoomRef = null;
 let mySeat = 0;
 let isHost = false;
 let roomPlayers = [];
-let lastAnimatedTrickLen = 0;
 
 let state = {
   deck: [],
@@ -317,23 +316,6 @@ function buildInitialGameState(mode, playersList) {
   };
 }
 
-function getCardScatter(playerIdx, trickIndex) {
-  const slot = getVisualSlot(playerIdx);
-  const cycle = Math.floor(trickIndex / config.mode);
-  const baseMap = {
-    bottom: { x: 0,   y: 44,  rot: -3 },
-    top:    { x: 0,   y: -44, rot: 4 },
-    left:   { x: -64, y: 0,   rot: 11 },
-    right:  { x: 64,  y: 0,   rot: -11 }
-  };
-  const b = baseMap[slot];
-  const seed = (trickIndex * 37 + playerIdx * 13) % 19 - 9;
-  const jitterX = seed * 1.4 + cycle * 8;
-  const jitterY = ((seed * 7) % 13 - 6) + cycle * 6;
-  const jitterRot = b.rot + seed * 1.3;
-  return { x: Math.round(b.x + jitterX), y: Math.round(b.y + jitterY), rot: Math.round(jitterRot) };
-}
-
 /* =========================================================================
    LOKALNA IGRA PROTI AI
    ========================================================================= */
@@ -345,7 +327,6 @@ window.startLocalGame = async () => {
   sessionSevens = 0;
   gameSaved = false;
   busy = false;
-  lastAnimatedTrickLen = 0;
 
   document.getElementById('header-room-badge').style.display = 'none';
   document.getElementById('main-overlay').style.display = 'none';
@@ -442,7 +423,6 @@ function attachToRoom(code) {
   mpRoomCode = code;
   mpRoomRef = ref(db, `rooms/${code}`);
   isOnline = true;
-  lastAnimatedTrickLen = 0;
 
   document.getElementById('mp-setup-panel').style.display = 'none';
   document.getElementById('mp-lobby-panel').style.display = 'block';
@@ -467,7 +447,7 @@ function attachToRoom(code) {
       const p = roomPlayers[i];
       const teamLabel = room.mode === 4 ? (i % 2 === 0 ? 'Ekipa A' : 'Ekipa B') : `Sedež ${i + 1}`;
       if (p) {
-        seatsHtml.push(`<div class="seat-row"><span><b>${p.name}</b> ${p.uid === room.hostUid ? '👑' : ''}</span><span style="color:var(--gold)">${teamLabel}</span></div>`);
+        seatsHtml.push(`<div class="seat-row"><span><b>${p.name}</b> ${p.uid === room.hostUid ? '👑' : ''}</span><span style="color:var(--gold-light)">${teamLabel}</span></div>`);
       } else {
         seatsHtml.push(`<div class="seat-row" style="opacity:0.5;"><span>Čakanje na igralca (ali AI)...</span><span>${teamLabel}</span></div>`);
       }
@@ -521,7 +501,6 @@ window.hostStartMultiplayerGame = async () => {
   }
   sessionSevens = 0;
   gameSaved = false;
-  lastAnimatedTrickLen = 0;
   const initialGs = buildInitialGameState(config.mode, filledPlayers);
   await update(mpRoomRef, {
     status: 'playing',
@@ -649,10 +628,9 @@ async function finishTrick() {
     trickEl.style.transition = 'none';
     trickEl.style.transform = 'translate(0,0) scale(1)';
     trickEl.style.opacity = '1';
-    setTimeout(() => trickEl.style.transition = 'transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.5s ease', 50);
+    setTimeout(() => trickEl.style.transition = 'transform 0.5s ease-in, opacity 0.5s ease-in', 50);
 
     state.currentTrick = [];
-    lastAnimatedTrickLen = 0;
     state.isExtended = false;
 
     if (isLast) {
@@ -676,7 +654,7 @@ async function finishTrick() {
     } else if (state.turnPlayer !== mySeat) {
       setTimeout(() => aiPlayTurn(state.turnPlayer), 650);
     }
-  }, 650);
+  }, 600);
 }
 
 /* =========================================================================
@@ -801,9 +779,9 @@ function updateUI() {
   if (config.mode === 4) {
     const myTeam = mySeat % 2;
     const oppTeam = 1 - myTeam;
-    sb.innerHTML = `<span>Vaša ekipa: <b style="color:var(--gold)">${state.scores[myTeam]}</b></span> <span>Nasprotnika: <b>${state.scores[oppTeam]}</b></span>`;
+    sb.innerHTML = `<span>Vaša ekipa: <b style="color:var(--gold-light)">${state.scores[myTeam]}</b></span> <span>Nasprotnika: <b>${state.scores[oppTeam]}</b></span>`;
   } else {
-    sb.innerHTML = roomPlayers.map((p, i) => `<span>${p.name}: <b style="${i === mySeat ? 'color:var(--gold)' : ''}">${state.scores[i]}</b></span>`).join(' ');
+    sb.innerHTML = roomPlayers.map((p, i) => `<span>${p.name}: <b style="${i === mySeat ? 'color:var(--gold-light)' : ''}">${state.scores[i]}</b></span>`).join(' ');
   }
 
   document.getElementById('btn-pass').style.display = (state.turnPlayer === mySeat && state.isExtended && !busy) ? 'inline-block' : 'none';
@@ -827,26 +805,15 @@ function updateUI() {
     }
   }
 
-  const trickContainer = document.getElementById('trick-cards');
-  const currentLen = state.currentTrick.length;
-  if (currentLen < lastAnimatedTrickLen) lastAnimatedTrickLen = 0;
-
-  trickContainer.innerHTML = state.currentTrick.map((item, idx) => {
-    const pos = getCardScatter(item.player, idx);
-    const slot = getVisualSlot(item.player);
-    const isNew = idx >= lastAnimatedTrickLen;
-    const animClass = isNew ? `anim-${slot}` : '';
+  document.getElementById('trick-cards').innerHTML = state.currentTrick.map((item, idx) => {
+    const rot = (idx - (state.currentTrick.length - 1) / 2) * 5;
     const isPt = cardPoints(item.card) > 0;
-    const styleStr = `z-index:${idx + 1}; --tx:${pos.x}px; --ty:${pos.y}px; --rot:${pos.rot}deg; transform: translate(${pos.x}px, ${pos.y}px) rotate(${pos.rot}deg);`;
-
-    return `<div class="card played-card ${item.card.isRed ? 'red' : 'black'} ${isPt ? 'point-card' : ''} ${animClass}" style="${styleStr}">
+    return `<div class="card ${item.card.isRed ? 'red' : 'black'} ${isPt ? 'point-card' : ''}" style="transform: rotate(${rot}deg)">
       <div class="card-corner"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
       <div class="card-center">${item.card.suit}</div>
       <div class="card-corner card-bottom"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
     </div>`;
   }).join('');
-
-  lastAnimatedTrickLen = currentLen;
 }
 
 /* =========================================================================
@@ -885,7 +852,7 @@ async function saveGameOutcome(won, myScore, oppScore, msg) {
 
   const newAchs = computeAchievements(newStats).filter(a => !prevAchs.includes(a));
   document.getElementById('go-new-badges').innerHTML = newAchs.length
-    ? '<div style="font-size:0.85rem; color:#94a3b8; margin-bottom:4px;">Novi dosežki:</div>' + newAchs.map(a => `<span class="badge-ach">${a}</span>`).join('')
+    ? '<div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:4px;">Novi dosežki:</div>' + newAchs.map(a => `<span class="badge-ach">${a}</span>`).join('')
     : '';
 
   refreshLocalProfile();
