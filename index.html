@@ -3,417 +3,546 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lustik Pro</title>
+<title>Lustik Pro — Klubska miza</title>
 <style>
   :root {
-    --bg-felt: radial-gradient(circle at center, #1e6b3a 0%, #0d3b1e 100%);
-    --card-w: 76px;
-    --card-h: 112px;
-    --gold: #f1c40f;
+    --bg-room: radial-gradient(ellipse at center, #1b5e36 0%, #0a2916 65%, #041209 100%);
+    --panel-bg: rgba(15, 23, 30, 0.85);
+    --panel-border: rgba(255, 255, 255, 0.12);
+    --gold: #f5b942;
+    --gold-glow: rgba(245, 185, 66, 0.45);
+    --card-w: 82px;
+    --card-h: 120px;
   }
 
   * { box-sizing: border-box; user-select: none; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, sans-serif;
-    background: var(--bg-felt);
-    color: #fff;
+    background: var(--bg-room);
+    color: #f8fafc;
     height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
   }
 
+  /* Zgornja navigacijska vrstica */
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 20px;
-    background: rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(5px);
-    z-index: 10;
+    padding: 10px 22px;
+    background: rgba(6, 12, 9, 0.7);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--panel-border);
+    z-index: 20;
   }
-  .title { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
-  .scoreboard {
-    display: flex;
-    gap: 20px;
-    background: rgba(255,255,255,0.1);
-    padding: 6px 16px;
-    border-radius: 20px;
-    font-weight: 600;
-  }
-  .controls { display: flex; gap: 8px; align-items: center; }
-  .controls button {
-    background: rgba(255,255,255,0.15);
-    border: 1px solid rgba(255,255,255,0.3);
-    color: white;
-    padding: 6px 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: 0.2s;
-  }
-  .controls button:hover { background: rgba(255,255,255,0.28); }
-  .user-pill {
-    background: rgba(39, 174, 96, 0.3);
-    border: 1px solid #2ecc71;
-    padding: 5px 10px;
-    border-radius: 20px;
-    font-size: 0.85rem;
+  .brand {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.5px;
   }
+  .scoreboard {
+    display: flex;
+    gap: 18px;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 7px 18px;
+    border-radius: 99px;
+    border: 1px solid var(--panel-border);
+    font-size: 0.95rem;
+  }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  .btn-icon {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--panel-border);
+    color: #f8fafc;
+    padding: 7px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: 0.2s;
+  }
+  .btn-icon:hover { background: rgba(255, 255, 255, 0.22); }
 
-  #game-board {
+  /* Igralna miza */
+  #table-wrap {
     flex: 1;
     position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
   }
+  #table-ring {
+    position: absolute;
+    width: 82%;
+    height: 78%;
+    border: 3px solid rgba(245, 185, 66, 0.18);
+    border-radius: 180px;
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
 
-  .player-area {
+  /* Igralci in avatarji */
+  .player-seat {
     position: absolute;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    z-index: 5;
   }
-  .player-badge {
-    background: rgba(0,0,0,0.55);
-    padding: 4px 12px;
-    border-radius: 12px;
-    font-size: 0.85rem;
-    border: 2px solid transparent;
+  #seat-bottom { bottom: 16px; }
+  #seat-top { top: 14px; }
+  #seat-left { left: 24px; top: 50%; transform: translateY(-50%); }
+  #seat-right { right: 24px; top: 50%; transform: translateY(-50%); }
+
+  .player-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-bg);
+    padding: 5px 14px 5px 6px;
+    border-radius: 99px;
+    border: 2px solid var(--panel-border);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     transition: 0.3s;
   }
-  .player-badge.active {
+  .player-pill.active {
     border-color: var(--gold);
-    box-shadow: 0 0 12px rgba(241, 196, 15, 0.6);
+    box-shadow: 0 0 18px var(--gold-glow);
   }
-  .player-badge.winner-trick {
-    background: #27ae60;
+  .player-pill.holding-trick {
+    border-color: #2ecc71;
+    background: rgba(20, 65, 40, 0.9);
   }
-
-  #area-bottom { bottom: 15px; }
-  #area-top { top: 15px; }
-  #area-left { left: 20px; top: 50%; transform: translateY(-50%); }
-  #area-right { right: 20px; top: 50%; transform: translateY(-50%); }
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    background: #1e293b;
+  }
+  .player-meta { display: flex; flex-direction: column; text-align: left; }
+  .player-name { font-weight: 700; font-size: 0.88rem; line-height: 1.1; }
+  .player-role { font-size: 0.72rem; color: #94a3b8; }
 
   .hand {
     display: flex;
     gap: 8px;
     min-height: var(--card-h);
   }
-  #area-left .hand, #area-right .hand {
+  #seat-left .hand, #seat-right .hand {
     flex-direction: column;
     gap: 0;
+    min-height: auto;
   }
-  #area-left .card-back, #area-right .card-back {
-    margin-top: -85px;
+  #seat-left .card-back, #seat-right .card-back {
+    width: 54px;
+    height: 78px;
+    margin-top: -54px;
     transform: rotate(90deg);
   }
-  #area-left .card-back:first-child, #area-right .card-back:first-child { margin-top: 0; }
+  #seat-left .card-back:first-child, #seat-right .card-back:first-child { margin-top: 0; }
+  #seat-top .card-back { width: 58px; height: 84px; }
 
+  /* Realistične karte */
   .card {
     width: var(--card-w);
     height: var(--card-h);
-    background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+    border-radius: 10px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 6px;
+    padding: 7px;
     font-weight: 800;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     position: relative;
-    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.2s;
   }
-  .card.red { color: #d63031; }
-  .card.black { color: #2d3436; }
-
+  .card.red { color: #dc2626; }
+  .card.black { color: #0f172a; }
   .card.playable {
     cursor: pointer;
-    border: 2px solid var(--gold);
+    box-shadow: 0 0 0 2px var(--gold), 0 8px 18px rgba(0, 0, 0, 0.5);
   }
   .card.playable:hover {
-    transform: translateY(-14px);
-    box-shadow: 0 10px 18px rgba(0,0,0,0.5);
+    transform: translateY(-16px) scale(1.03);
+    box-shadow: 0 0 18px var(--gold-glow), 0 14px 24px rgba(0, 0, 0, 0.6);
   }
-  .card.disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .card-center {
-    font-size: 2rem;
-    text-align: center;
-    line-height: 1;
-  }
-  .card-bottom {
-    transform: rotate(180deg);
-    text-align: left;
-  }
+  .card.disabled { opacity: 0.48; cursor: not-allowed; }
+  .card-corner { line-height: 1; display: flex; flex-direction: column; align-items: center; width: 20px; }
+  .card-corner small { font-size: 0.85rem; }
+  .card-center { font-size: 2.2rem; text-align: center; line-height: 1; }
+  .card-bottom { transform: rotate(180deg); align-self: flex-end; }
 
   .card-back {
     width: var(--card-w);
     height: var(--card-h);
-    border-radius: 8px;
-    background: repeating-linear-gradient(45deg, #b71540, #b71540 8px, #e55039 8px, #e55039 16px);
-    border: 3px solid #fff;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    border-radius: 10px;
+    background: repeating-linear-gradient(45deg, #991b1b, #991b1b 7px, #b91c1c 7px, #b91c1c 14px);
+    border: 3px solid #f8fafc;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   }
 
-  #center-table {
-    width: 320px;
-    height: 220px;
-    border: 2px dashed rgba(255,255,255,0.2);
-    border-radius: 24px;
+  /* Sredina mize (Štih) */
+  #center-zone {
+    width: 360px;
+    height: 230px;
+    border-radius: 28px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     position: relative;
   }
+  #deck-badge {
+    position: absolute;
+    top: -16px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    padding: 4px 14px;
+    border-radius: 99px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+  }
   #trick-cards {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     justify-content: center;
     align-items: center;
-    min-height: 120px;
+    min-height: 125px;
     transition: transform 0.5s ease-in, opacity 0.5s ease-in;
   }
-  #status-banner {
+  #status-bar {
     position: absolute;
-    bottom: -36px;
-    background: rgba(0,0,0,0.65);
-    padding: 5px 16px;
-    border-radius: 15px;
-    font-size: 0.9rem;
+    bottom: -18px;
+    background: #0f172a;
+    border: 1px solid var(--gold);
+    padding: 5px 18px;
+    border-radius: 99px;
+    font-size: 0.88rem;
+    font-weight: 600;
     white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
-  #deck-indicator {
-    position: absolute;
-    top: -32px;
-    font-size: 0.85rem;
-    color: #dfe6e9;
-  }
-
   #btn-pass {
-    margin-top: 10px;
-    background: #e67e22;
-    color: white;
+    margin-top: 8px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
     border: none;
-    padding: 8px 20px;
-    border-radius: 20px;
+    padding: 7px 18px;
+    border-radius: 99px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.4);
     display: none;
   }
-  #btn-pass:hover { background: #d35400; }
 
+  /* Modali (Meni, Statistika, Lestvica, Konec igre) */
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.78);
+    background: rgba(2, 6, 12, 0.82);
+    backdrop-filter: blur(6px);
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 100;
   }
   .modal {
-    background: #192a56;
-    padding: 28px;
-    border-radius: 16px;
-    max-width: 440px;
-    width: 90%;
-    text-align: center;
-    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
-    border: 1px solid rgba(255,255,255,0.15);
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 26px;
+    width: 92%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
   }
-  .modal h2 { margin-top: 0; color: var(--gold); }
-  .option-group { margin: 16px 0; text-align: left; }
-  .option-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
+  .modal h2 { margin: 0 0 14px 0; color: var(--gold); text-align: center; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; background: rgba(255,255,255,0.06); padding: 4px; border-radius: 12px; }
+  .tab-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-weight: 700;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--gold); color: #0f172a; }
+
+  .option-group { margin-bottom: 14px; }
+  .option-group label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
   .btn-group { display: flex; gap: 8px; }
   .btn-choice {
     flex: 1;
     padding: 10px;
-    border: 1px solid rgba(255,255,255,0.3);
-    background: rgba(255,255,255,0.08);
-    color: white;
-    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.05);
+    color: #f8fafc;
+    border-radius: 10px;
     cursor: pointer;
     font-weight: 600;
   }
-  .btn-choice.selected {
-    background: var(--gold);
-    color: #111;
-    border-color: var(--gold);
-  }
+  .btn-choice.selected { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+
   .btn-primary {
     width: 100%;
-    padding: 12px;
-    background: #27ae60;
+    padding: 13px;
+    background: linear-gradient(135deg, #16a34a, #15803d);
     color: white;
     border: none;
-    border-radius: 10px;
-    font-size: 1.1rem;
+    border-radius: 12px;
+    font-size: 1.05rem;
     font-weight: 700;
     cursor: pointer;
-    margin-top: 10px;
+    margin-top: 8px;
   }
-  .btn-primary:hover { background: #2ecc71; }
-  .stats-box {
-    background: rgba(0,0,0,0.3);
-    padding: 12px;
-    border-radius: 10px;
-    margin-top: 15px;
-    font-size: 0.9rem;
-    display: flex;
-    justify-content: space-around;
+  .btn-primary:hover { filter: brightness(1.1); }
+
+  /* Statistika & Zgodovina */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .kpi-card {
+    background: rgba(255,255,255,0.05);
+    padding: 10px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.08);
   }
-  .auth-box {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255,255,255,0.15);
-    font-size: 0.85rem;
-    color: #dfe6e9;
+  .kpi-val { font-size: 1.3rem; font-weight: 800; color: var(--gold); }
+  .kpi-lbl { font-size: 0.75rem; color: #94a3b8; }
+
+  .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+  .history-item {
     display: flex;
-    flex-direction: column;
+    justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    background: rgba(255,255,255,0.04);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    border-left: 4px solid #64748b;
+  }
+  .history-item.win { border-left-color: #22c55e; }
+  .history-item.loss { border-left-color: #ef4444; }
+
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+  }
+  .lb-user { display: flex; align-items: center; gap: 10px; }
+  .lb-user img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+
+  .auth-panel {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    text-align: center;
   }
   .btn-google {
-    background: #ffffff;
-    color: #3c4043;
+    background: #fff;
+    color: #1f2937;
     border: none;
-    padding: 10px 18px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 0.95rem;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    transition: 0.2s;
+    gap: 8px;
   }
-  .btn-google:hover { background: #f1f3f4; }
-  .btn-logout {
-    background: rgba(231, 76, 60, 0.25);
-    border: 1px solid #e74c3c;
-    color: #fff;
-    padding: 6px 14px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.85rem;
+  .badge-ach {
+    display: inline-block;
+    background: rgba(245, 185, 66, 0.15);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    margin: 3px;
   }
-  .btn-logout:hover { background: rgba(231, 76, 60, 0.45); }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="title">♠ LUSTIK PRO</div>
+  <div class="brand">♠ LUSTIK PRO</div>
   <div class="scoreboard" id="scoreboard">
     <span>Ti: 0</span>
     <span>Nasprotniki: 0</span>
   </div>
   <div class="controls">
-    <div id="user-status" class="user-pill" style="display:none;"></div>
-    <button id="btn-sound" onclick="toggleSound()">🔊 Zvok</button>
-    <button onclick="openMenu()">☰ Meni</button>
+    <button class="btn-icon" onclick="openModal('stats')">📊 Statistika</button>
+    <button class="btn-icon" onclick="openModal('leaderboard')">🏆 Lestvica</button>
+    <button class="btn-icon" id="btn-sound" onclick="toggleSound()">🔊</button>
+    <button class="btn-icon" onclick="openModal('menu')">☰ Meni</button>
   </div>
 </header>
 
-<div id="game-board">
-  <div id="area-top" class="player-area">
-    <div class="player-badge" id="badge-top">Partner</div>
+<div id="table-wrap">
+  <div id="table-ring"></div>
+
+  <!-- Zgoraj (Partner) -->
+  <div id="seat-top" class="player-seat">
+    <div class="player-pill" id="pill-top">
+      <img class="avatar" id="avatar-top" src="" alt="">
+      <div class="player-meta">
+        <span class="player-name" id="name-top">Partner</span>
+        <span class="player-role" id="role-top">Tvoj partner</span>
+      </div>
+    </div>
     <div class="hand" id="hand-top"></div>
   </div>
 
-  <div id="area-left" class="player-area">
-    <div class="player-badge" id="badge-left">Levo</div>
+  <!-- Levo -->
+  <div id="seat-left" class="player-seat">
+    <div class="player-pill" id="pill-left">
+      <img class="avatar" id="avatar-left" src="" alt="">
+      <div class="player-meta">
+        <span class="player-name" id="name-left">Luka</span>
+        <span class="player-role" id="role-left">Nasprotnik</span>
+      </div>
+    </div>
     <div class="hand" id="hand-left"></div>
   </div>
 
-  <div id="center-table">
-    <div id="deck-indicator">Talon: 20 kart</div>
+  <!-- Sredina -->
+  <div id="center-zone">
+    <div id="deck-badge">Talon: 20 kart | V štihu: 0 točk</div>
     <div id="trick-cards"></div>
     <button id="btn-pass" onclick="humanPassTrick()">Pusti štih</button>
-    <div id="status-banner">Dobrodošli v igri Lustik!</div>
+    <div id="status-bar">Pripravljen na igro</div>
   </div>
 
-  <div id="area-right" class="player-area">
-    <div class="player-badge" id="badge-right">Desno</div>
+  <!-- Desno -->
+  <div id="seat-right" class="player-seat">
+    <div class="player-pill" id="pill-right">
+      <img class="avatar" id="avatar-right" src="" alt="">
+      <div class="player-meta">
+        <span class="player-name" id="name-right">Maja</span>
+        <span class="player-role" id="role-right">Nasprotnik</span>
+      </div>
+    </div>
     <div class="hand" id="hand-right"></div>
   </div>
 
-  <div id="area-bottom" class="player-area">
+  <!-- Spodaj (Ti) -->
+  <div id="seat-bottom" class="player-seat">
     <div class="hand" id="hand-bottom"></div>
-    <div class="player-badge" id="badge-bottom">Ti</div>
+    <div class="player-pill" id="pill-bottom">
+      <img class="avatar" id="avatar-bottom" src="" alt="">
+      <div class="player-meta">
+        <span class="player-name" id="name-bottom">Ti</span>
+        <span class="player-role" id="role-bottom">Gost</span>
+      </div>
+    </div>
   </div>
 </div>
 
-<!-- Začetni meni -->
-<div class="overlay" id="menu-overlay">
+<!-- Glavni Modal (Meni / Statistika / Lestvica) -->
+<div class="overlay" id="main-overlay">
   <div class="modal">
-    <h2>Nastavitve igre Lustik</h2>
-    
-    <div class="option-group">
-      <label>Način igre:</label>
-      <div class="btn-group" id="mode-select">
-        <button class="btn-choice selected" data-val="4" onclick="selectOpt('mode', '4', this)">4 igralci (v parih)</button>
-        <button class="btn-choice" data-val="3" onclick="selectOpt('mode', '3', this)">3 igralci (vsak zase)</button>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-menu" onclick="switchTab('menu')">Nova igra</button>
+      <button class="tab-btn" id="tab-stats" onclick="switchTab('stats')">Statistika & Zgodovina</button>
+      <button class="tab-btn" id="tab-leaderboard" onclick="switchTab('leaderboard')">Lestvica</button>
+    </div>
+
+    <!-- Zavihek: Nova igra -->
+    <div id="view-menu">
+      <div class="option-group">
+        <label>Način igre:</label>
+        <div class="btn-group">
+          <button class="btn-choice selected" onclick="selectOpt('mode', 4, this)">4 igralci (v parih)</button>
+          <button class="btn-choice" onclick="selectOpt('mode', 3, this)">3 igralci (vsak zase)</button>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <label>Težavnost AI nasprotnikov:</label>
+        <div class="btn-group">
+          <button class="btn-choice" onclick="selectOpt('diff', 'easy', this)">Lahka</button>
+          <button class="btn-choice selected" onclick="selectOpt('diff', 'medium', this)">Srednja</button>
+          <button class="btn-choice" onclick="selectOpt('diff', 'hard', this)">Težka</button>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="startGame()">Začni igro</button>
+
+      <div class="auth-panel">
+        <div id="auth-status-text" style="font-size:0.85rem; color:#94a3b8; margin-bottom:8px;">
+          Prijavi se z Google računom za beleženje vseh iger v bazo in uvrstitev na lestvico.
+        </div>
+        <button id="btn-login" class="btn-google" onclick="loginGoogle()">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Prijava z Google računom
+        </button>
+        <button id="btn-logout" class="btn-icon" style="display:none; border-color:#ef4444; color:#fca5a5;" onclick="logoutGoogle()">Odjava</button>
       </div>
     </div>
 
-    <div class="option-group">
-      <label>Težavnost nasprotnikov:</label>
-      <div class="btn-group" id="diff-select">
-        <button class="btn-choice" data-val="easy" onclick="selectOpt('diff', 'easy', this)">Lahka</button>
-        <button class="btn-choice selected" data-val="medium" onclick="selectOpt('diff', 'medium', this)">Srednja</button>
-        <button class="btn-choice" data-val="hard" onclick="selectOpt('diff', 'hard', this)">Težka</button>
+    <!-- Zavihek: Statistika & Zgodovina -->
+    <div id="view-stats" style="display:none;">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-val" id="kpi-played">0</div><div class="kpi-lbl">Odigrane igre</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-won">0</div><div class="kpi-lbl">Zmage</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-rate">0%</div><div class="kpi-lbl">Uspešnost</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-pts">0</div><div class="kpi-lbl">Skupaj točk</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-streak">0</div><div class="kpi-lbl">Najdaljši niz</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-sevens">0</div><div class="kpi-lbl">Odigrane 7-ke</div></div>
+      </div>
+
+      <div id="achievements-wrap" style="margin-bottom:14px; text-align:center;"></div>
+
+      <label style="font-size:0.85rem; color:#94a3b8; display:block; margin-bottom:6px;">Zadnje odigrane igre:</label>
+      <div class="history-list" id="history-list">
+        <div style="color:#64748b; text-align:center; padding:12px;">Še ni zabeleženih iger.</div>
       </div>
     </div>
 
-    <button class="btn-primary" onclick="startGame()">Igraj</button>
-
-    <div class="stats-box" id="stats-display">
-      <div>Odigrane: <b id="stat-played">0</b></div>
-      <div>Zmage: <b id="stat-won">0</b></div>
-      <div>Uspešnost: <b id="stat-rate">0%</b></div>
-    </div>
-
-    <!-- Firebase Google prijava in sinhronizacija v oblaku -->
-    <div class="auth-box">
-      <div id="auth-info">Prijavi se z Google računom za shranjevanje rezultatov v oblak.</div>
-      <button id="btn-google-login" class="btn-google" onclick="loginWithGoogle()">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        Prijava z Google računom
-      </button>
-      <button id="btn-google-logout" class="btn-logout" style="display:none;" onclick="logoutGoogle()">Odjava</button>
+    <!-- Zavihek: Lestvica -->
+    <div id="view-leaderboard" style="display:none;">
+      <p style="font-size:0.85rem; color:#94a3b8; margin-top:0;">Najboljši igralci kluba Lustik (po številu zmag):</p>
+      <div id="leaderboard-list">Nalaganje lestvice...</div>
     </div>
   </div>
 </div>
 
-<!-- Konec igre -->
+<!-- Konec igre Modal -->
 <div class="overlay" id="gameover-overlay" style="display:none;">
-  <div class="modal">
+  <div class="modal" style="text-align:center;">
     <h2 id="go-title">Konec igre!</h2>
-    <p id="go-details" style="font-size:1.1rem; line-height:1.5;"></p>
+    <p id="go-summary" style="font-size:1.1rem; line-height:1.6;"></p>
+    <div id="go-new-badges" style="margin-bottom:14px;"></div>
     <button class="btn-primary" onclick="startGame()">Igraj znova</button>
+    <button class="btn-icon" style="width:100%; margin-top:8px;" onclick="openModal('stats')">Poglej podrobno statistiko</button>
   </div>
 </div>
 
-<!-- Firebase SDK (Modular v11) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-  import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+  import { getDatabase, ref, get, set, push, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAw_E-qv9AsVUH5hevhHUIW9bm1re5kAGo",
@@ -432,11 +561,11 @@
 
   window.currentUser = null;
 
-  window.loginWithGoogle = async () => {
+  window.loginGoogle = async () => {
     try {
       await signInWithPopup(auth, provider);
-    } catch (err) {
-      alert("Napaka pri prijavi: " + err.message);
+    } catch (e) {
+      alert("Prijava ni uspela: " + e.message);
     }
   };
 
@@ -446,74 +575,135 @@
 
   onAuthStateChanged(auth, async (user) => {
     window.currentUser = user;
-    const statusPill = document.getElementById('user-status');
-    const authInfo = document.getElementById('auth-info');
-    const loginBtn = document.getElementById('btn-google-login');
-    const logoutBtn = document.getElementById('btn-google-logout');
+    const statusText = document.getElementById('auth-status-text');
+    const btnLogin = document.getElementById('btn-login');
+    const btnLogout = document.getElementById('btn-logout');
 
     if (user) {
-      const displayName = user.displayName ? user.displayName.split(' ')[0] : 'Igralec';
-      statusPill.style.display = 'flex';
-      statusPill.textContent = '👤 ' + displayName;
-      authInfo.textContent = `Prijavljen kot ${user.email} (sinhronizirano v oblaku)`;
-      loginBtn.style.display = 'none';
-      logoutBtn.style.display = 'inline-block';
-      await window.syncStatsFromCloud();
+      statusText.innerHTML = `Prijavljen kot <b>${user.displayName}</b> (${user.email})`;
+      btnLogin.style.display = 'none';
+      btnLogout.style.display = 'inline-block';
+      await window.loadCloudProfile();
     } else {
-      statusPill.style.display = 'none';
-      authInfo.textContent = 'Prijavi se z Google računom za shranjevanje rezultatov v oblak.';
-      loginBtn.style.display = 'inline-flex';
-      logoutBtn.style.display = 'none';
-      window.renderStatsUI(window.getLocalStats());
+      statusText.textContent = 'Prijavi se z Google računom za beleženje vseh iger v bazo in uvrstitev na lestvico.';
+      btnLogin.style.display = 'inline-flex';
+      btnLogout.style.display = 'none';
+      window.refreshLocalProfile();
     }
-    if (typeof window.updateUI === 'function') window.updateUI();
+    window.setupPlayerAvatars();
   });
 
-  window.syncStatsFromCloud = async () => {
+  window.recordGameToFirebase = async (gameRecord, updatedStats) => {
     if (!window.currentUser) return;
+    const uid = window.currentUser.uid;
     try {
-      const userRef = ref(db, 'users/' + window.currentUser.uid + '/stats');
-      const snap = await get(userRef);
-      const local = window.getLocalStats();
-      if (snap.exists()) {
-        const cloud = snap.val();
-        const merged = {
-          played: Math.max(cloud.played || 0, local.played || 0),
-          won: Math.max(cloud.won || 0, local.won || 0)
-        };
-        await set(userRef, merged);
-        window.renderStatsUI(merged);
-      } else {
-        await set(userRef, local);
-        window.renderStatsUI(local);
-      }
+      // 1. Zapiši posamezno igro v zgodovino (games/{uid}/{gameId})
+      const gamesRef = ref(db, `games/${uid}`);
+      await push(gamesRef, gameRecord);
+
+      // 2. Posodobi skupni profil in statistiko (users/{uid})
+      const userRef = ref(db, `users/${uid}`);
+      await set(userRef, {
+        name: window.currentUser.displayName || 'Igralec',
+        photoURL: window.currentUser.photoURL || '',
+        stats: updatedStats,
+        lastPlayed: Date.now()
+      });
     } catch (e) {
-      console.warn("Baza ni dosegljiva, uporabljam lokalno shrambo:", e);
-      window.renderStatsUI(window.getLocalStats());
+      console.warn("Firebase shranjevanje ni uspelo (preveri pravila baze):", e);
     }
   };
 
-  window.saveCloudStats = async (stats) => {
+  window.loadCloudProfile = async () => {
     if (!window.currentUser) return;
+    const uid = window.currentUser.uid;
     try {
-      const userRef = ref(db, 'users/' + window.currentUser.uid + '/stats');
-      await set(userRef, stats);
+      const userSnap = await get(ref(db, `users/${uid}/stats`));
+      if (userSnap.exists()) {
+        localStorage.setItem(`lustik_stats_${uid}`, JSON.stringify(userSnap.val()));
+      }
+      const gamesSnap = await get(query(ref(db, `games/${uid}`), limitToLast(20)));
+      if (gamesSnap.exists()) {
+        const list = Object.values(gamesSnap.val()).reverse();
+        localStorage.setItem(`lustik_history_${uid}`, JSON.stringify(list));
+      }
     } catch (e) {
-      console.warn("Napaka pri shranjevanju v Firebase:", e);
+      console.warn("Napaka pri branju iz Firebase:", e);
+    }
+    window.refreshLocalProfile();
+  };
+
+  window.fetchLeaderboard = async () => {
+    const container = document.getElementById('leaderboard-list');
+    container.innerHTML = 'Nalaganje lestvice...';
+    try {
+      const usersSnap = await get(ref(db, 'users'));
+      if (!usersSnap.exists()) {
+        container.innerHTML = '<div style="color:#94a3b8; text-align:center;">Lestvica je še prazna. Bodi prvi!</div>';
+        return;
+      }
+      const players = Object.values(usersSnap.val())
+        .filter(u => u.stats && u.stats.played > 0)
+        .sort((a, b) => (b.stats.won - a.stats.won) || (b.stats.totalPoints - a.stats.totalPoints))
+        .slice(0, 10);
+
+      container.innerHTML = players.map((p, idx) => {
+        const rate = Math.round((p.stats.won / p.stats.played) * 100);
+        const avatar = p.photoURL || 'https://randomuser.me/api/portraits/lego/1.jpg';
+        return `<div class="lb-row">
+          <div class="lb-user">
+            <b>#${idx + 1}</b>
+            <img src="${avatar}" alt="">
+            <span>${p.name}</span>
+          </div>
+          <div><b>${p.stats.won} zmag</b> <small style="color:#94a3b8;">(${rate}% | ${p.stats.totalPoints || 0} t.)</small></div>
+        </div>`;
+      }).join('');
+    } catch (e) {
+      container.innerHTML = '<div style="color:#fca5a5;">Lestvice ni mogoče naložiti (preveri Firebase pravila za branje /users).</div>';
     }
   };
 </script>
 
 <script>
 /* =========================================================================
-   ZVOČNI SINTESAJZER (Web Audio API)
+   REALISTIČNI PORTRETI IN AI OSEBNOSTI
+   ========================================================================= */
+const AI_BOTS = {
+  partner: { name: 'Ana', role: 'Tvoja partnerka', avatar: 'https://randomuser.me/api/portraits/women/44.jpg' },
+  left:    { name: 'Luka', role: 'Nasprotnik', avatar: 'https://randomuser.me/api/portraits/men/32.jpg' },
+  right:   { name: 'Maja', role: 'Nasprotnica', avatar: 'https://randomuser.me/api/portraits/women/68.jpg' }
+};
+const GUEST_AVATAR = 'https://randomuser.me/api/portraits/men/85.jpg';
+
+function setupPlayerAvatars() {
+  const userName = window.currentUser ? window.currentUser.displayName.split(' ')[0] : 'Ti';
+  const userPhoto = (window.currentUser && window.currentUser.photoURL) ? window.currentUser.photoURL : GUEST_AVATAR;
+
+  document.getElementById('name-bottom').textContent = userName;
+  document.getElementById('role-bottom').textContent = window.currentUser ? 'Prijavljen igralec' : 'Gost';
+  document.getElementById('avatar-bottom').src = userPhoto;
+
+  document.getElementById('name-top').textContent = AI_BOTS.partner.name;
+  document.getElementById('avatar-top').src = AI_BOTS.partner.avatar;
+
+  document.getElementById('name-left').textContent = AI_BOTS.left.name;
+  document.getElementById('avatar-left').src = AI_BOTS.left.avatar;
+
+  document.getElementById('name-right').textContent = AI_BOTS.right.name;
+  document.getElementById('avatar-right').src = AI_BOTS.right.avatar;
+}
+setupPlayerAvatars();
+
+/* =========================================================================
+   ZVOK (Web Audio API)
    ========================================================================= */
 let soundEnabled = true;
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  document.getElementById('btn-sound').textContent = soundEnabled ? '🔊 Zvok' : '🔇 Tiho';
+  document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
 }
 
 function playSound(type) {
@@ -521,93 +711,127 @@ function playSound(type) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  osc.connect(gain); gain.connect(audioCtx.destination);
   const now = audioCtx.currentTime;
 
   if (type === 'card') {
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
-    gain.gain.setValueAtTime(0.25, now);
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+    gain.gain.setValueAtTime(0.22, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-    osc.start(now);
-    osc.stop(now + 0.08);
+    osc.start(now); osc.stop(now + 0.08);
   } else if (type === 'collect') {
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.exponentialRampToValueAtTime(440, now + 0.18);
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.18);
     gain.gain.setValueAtTime(0.2, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-    osc.start(now);
-    osc.stop(now + 0.18);
+    osc.start(now); osc.stop(now + 0.18);
   } else if (type === 'win') {
-    [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       o.connect(g); g.connect(audioCtx.destination);
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.15, now + i * 0.1);
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.14, now + i * 0.1);
       g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.3);
-      o.start(now + i * 0.1);
-      o.stop(now + i * 0.1 + 0.3);
+      o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.3);
     });
   }
 }
 
 /* =========================================================================
-   STATISTIKA (Lokalno + Firebase Realtime Database)
+   STATISTIKA, DOSEŽKI IN ZGODOVINA IGER
    ========================================================================= */
-window.getLocalStats = function() {
-  const key = window.currentUser ? `lustik_stats_${window.currentUser.uid}` : 'lustik_stats_guest';
-  return JSON.parse(localStorage.getItem(key) || '{"played":0,"won":0}');
-};
-
-window.renderStatsUI = function(s) {
-  document.getElementById('stat-played').textContent = s.played;
-  document.getElementById('stat-won').textContent = s.won;
-  const rate = s.played ? Math.round((s.won / s.played) * 100) : 0;
-  document.getElementById('stat-rate').textContent = rate + '%';
-};
-
-async function saveStat(won) {
-  const key = window.currentUser ? `lustik_stats_${window.currentUser.uid}` : 'lustik_stats_guest';
-  const s = window.getLocalStats();
-  s.played++;
-  if (won) s.won++;
-  localStorage.setItem(key, JSON.stringify(s));
-  window.renderStatsUI(s);
-  if (window.currentUser && typeof window.saveCloudStats === 'function') {
-    await window.saveCloudStats(s);
-  }
+function getKeys() {
+  const id = window.currentUser ? window.currentUser.uid : 'guest';
+  return { stats: `lustik_stats_${id}`, history: `lustik_history_${id}` };
 }
-window.renderStatsUI(window.getLocalStats());
+
+function getStats() {
+  return JSON.parse(localStorage.getItem(getKeys().stats) || '{"played":0,"won":0,"totalPoints":0,"currentStreak":0,"bestStreak":0,"sevensPlayed":0}');
+}
+
+function getHistory() {
+  return JSON.parse(localStorage.getItem(getKeys().history) || '[]');
+}
+
+function computeAchievements(s) {
+  const list = [];
+  if (s.won >= 1) list.push('🏅 Prva zmaga');
+  if (s.won >= 10) list.push('🔥 Klubski veteran (10 zmag)');
+  if (s.bestStreak >= 3) list.push('⚡ Vroč niz (3 zmage zapored)');
+  if (s.sevensPlayed >= 15) list.push('7️⃣ Mojster sedmic');
+  if (s.totalPoints >= 500) list.push('💎 Zbiralec točk (500+)');
+  return list;
+}
+
+window.refreshLocalProfile = function() {
+  const s = getStats();
+  document.getElementById('kpi-played').textContent = s.played;
+  document.getElementById('kpi-won').textContent = s.won;
+  document.getElementById('kpi-rate').textContent = (s.played ? Math.round((s.won / s.played) * 100) : 0) + '%';
+  document.getElementById('kpi-pts').textContent = s.totalPoints || 0;
+  document.getElementById('kpi-streak').textContent = s.bestStreak || 0;
+  document.getElementById('kpi-sevens').textContent = s.sevensPlayed || 0;
+
+  const achs = computeAchievements(s);
+  document.getElementById('achievements-wrap').innerHTML = achs.length
+    ? achs.map(a => `<span class="badge-ach">${a}</span>`).join('')
+    : '<span style="font-size:0.8rem; color:#64748b;">Odigraj igre za odklepanje dosežkov!</span>';
+
+  const hist = getHistory();
+  const hList = document.getElementById('history-list');
+  if (!hist.length) {
+    hList.innerHTML = '<div style="color:#64748b; text-align:center; padding:12px;">Še ni zabeleženih iger.</div>';
+  } else {
+    hList.innerHTML = hist.map(g => {
+      const dateStr = new Date(g.timestamp).toLocaleString('sl-SI', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+      const diffMap = { easy: 'Lahka', medium: 'Srednja', hard: 'Težka' };
+      return `<div class="history-item ${g.won ? 'win' : 'loss'}">
+        <div><b>${g.won ? 'Zmaga' : 'Poraz'}</b> (${g.mode} igralci · ${diffMap[g.difficulty]})<br><small style="color:#94a3b8;">${dateStr}</small></div>
+        <div style="font-weight:800; color:${g.won ? '#4ade80' : '#f87171'};">${g.myScore} : ${g.oppScore}</div>
+      </div>`;
+    }).join('');
+  }
+};
+refreshLocalProfile();
 
 /* =========================================================================
-   NASTAVITVE IN STANJE IGRE
+   NAVIGACIJA MODALOV
+   ========================================================================= */
+function openModal(tab) {
+  document.getElementById('main-overlay').style.display = 'flex';
+  document.getElementById('gameover-overlay').style.display = 'none';
+  switchTab(tab);
+}
+
+function switchTab(tab) {
+  ['menu', 'stats', 'leaderboard'].forEach(t => {
+    document.getElementById('view-' + t).style.display = (t === tab) ? 'block' : 'none';
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'stats') refreshLocalProfile();
+  if (tab === 'leaderboard' && typeof window.fetchLeaderboard === 'function') window.fetchLeaderboard();
+}
+
+/* =========================================================================
+   LOGIKA IGRE LUSTIK
    ========================================================================= */
 let config = { mode: 4, diff: 'medium' };
 const SUITS = ['♥', '♦', '♣', '♠'];
 const RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
-let deck = [];
-let hands = [];
-let scores = [];
-let currentTrick = [];
-let leadPlayer = 0;
-let turnPlayer = 0;
-let currentWinner = 0;
-let isExtended = false;
-let busy = false;
+let deck = [], hands = [], scores = [], currentTrick = [];
+let leadPlayer = 0, turnPlayer = 0, currentWinner = 0;
+let isExtended = false, busy = false;
+let sessionSevens = 0;
 
 function selectOpt(key, val, btn) {
-  config[key] = key === 'mode' ? parseInt(val) : val;
+  config[key] = val;
   btn.parentElement.querySelectorAll('.btn-choice').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
-}
-
-function openMenu() {
-  document.getElementById('menu-overlay').style.display = 'flex';
 }
 
 function createDeck() {
@@ -626,7 +850,7 @@ function createDeck() {
 }
 
 function startGame() {
-  document.getElementById('menu-overlay').style.display = 'none';
+  document.getElementById('main-overlay').style.display = 'none';
   document.getElementById('gameover-overlay').style.display = 'none';
 
   deck = createDeck();
@@ -634,77 +858,51 @@ function startGame() {
   hands = Array.from({ length: n }, () => []);
   scores = n === 4 ? [0, 0] : [0, 0, 0];
   currentTrick = [];
-  leadPlayer = 0;
-  turnPlayer = 0;
-  currentWinner = 0;
-  isExtended = false;
-  busy = false;
+  leadPlayer = 0; turnPlayer = 0; currentWinner = 0;
+  isExtended = false; busy = false; sessionSevens = 0;
 
-  if (n === 4) {
-    document.getElementById('area-top').style.display = 'flex';
-    document.getElementById('badge-top').textContent = 'Partner';
-    document.getElementById('badge-left').textContent = 'Nasprotnik 1';
-    document.getElementById('badge-right').textContent = 'Nasprotnik 2';
-  } else {
-    document.getElementById('area-top').style.display = 'none';
-    document.getElementById('badge-left').textContent = 'Igralec 2';
-    document.getElementById('badge-right').textContent = 'Igralec 3';
-  }
+  document.getElementById('seat-top').style.display = (n === 4) ? 'flex' : 'none';
+  document.getElementById('role-left').textContent = (n === 4) ? 'Nasprotnik' : 'Igralec 2';
+  document.getElementById('role-right').textContent = (n === 4) ? 'Nasprotnica' : 'Igralec 3';
 
   for (let i = 0; i < 4; i++) {
     for (let p = 0; p < n; p++) hands[p].push(deck.pop());
   }
-
   updateUI('Ti začneš igro. Vrzi poljubno karto.');
 }
 
-/* =========================================================================
-   LOGIKA PRAVIL LUSTIK
-   ========================================================================= */
-function getLeadRank() {
-  return currentTrick.length > 0 ? currentTrick[0].card.rank : null;
+function getLeadRank() { return currentTrick.length > 0 ? currentTrick[0].card.rank : null; }
+function canExtend(p) {
+  const lr = getLeadRank();
+  return lr && hands[p].some(c => c.rank === lr || c.rank === '7');
 }
-
-function canExtend(player) {
-  const leadRank = getLeadRank();
-  if (!leadRank) return false;
-  return hands[player].some(c => c.rank === leadRank || c.rank === '7');
-}
-
-function isCardPlayable(player, card) {
+function isCardPlayable(p, card) {
   if (!isExtended) return true;
-  const leadRank = getLeadRank();
-  return card.rank === leadRank || card.rank === '7';
+  const lr = getLeadRank();
+  return card.rank === lr || card.rank === '7';
 }
+function cardPoints(c) { return (c.rank === 'A' || c.rank === '10') ? 10 : 0; }
+function trickPoints() { return currentTrick.reduce((s, x) => s + cardPoints(x.card), 0); }
 
-function cardPoints(card) {
-  return (card.rank === 'A' || card.rank === '10') ? 10 : 0;
-}
-
-function trickPoints() {
-  return currentTrick.reduce((sum, item) => sum + cardPoints(item.card), 0);
-}
-
-/* =========================================================================
-   POTEZE IGRALCEV
-   ========================================================================= */
-function playCard(player, cardIndex) {
+function playCard(player, idx) {
   if (busy || player !== turnPlayer) return;
-  const card = hands[player][cardIndex];
+  const card = hands[player][idx];
   if (!isCardPlayable(player, card)) return;
 
   busy = true;
   playSound('card');
-  hands[player].splice(cardIndex, 1);
+  if (player === 0 && card.rank === '7') sessionSevens++;
+
+  hands[player].splice(idx, 1);
   currentTrick.push({ player, card });
 
-  const leadRank = getLeadRank();
-  if (currentTrick.length === 1 || card.rank === leadRank || card.rank === '7') {
+  const lr = getLeadRank();
+  if (currentTrick.length === 1 || card.rank === lr || card.rank === '7') {
     currentWinner = player;
   }
 
   const n = config.mode;
-  const nextPlayer = (turnPlayer + 1) % n;
+  const nextP = (turnPlayer + 1) % n;
 
   if (currentTrick.length % n === 0) {
     if (canExtend(leadPlayer)) {
@@ -712,7 +910,7 @@ function playCard(player, cardIndex) {
       isExtended = true;
       busy = false;
       if (leadPlayer === 0) {
-        updateUI('Lahko podaljšaš štih z enako karto ali 7, ali ga pustiš.');
+        updateUI('Lahko podaljšaš štih (enaka karta ali 7) ali ga pustiš.');
       } else {
         updateUI(`${getPlayerName(leadPlayer)} razmišlja o podaljšanju...`);
         setTimeout(() => aiDecideExtend(leadPlayer), 750);
@@ -724,12 +922,10 @@ function playCard(player, cardIndex) {
     }
   }
 
-  turnPlayer = nextPlayer;
+  turnPlayer = nextP;
   busy = false;
-  updateUI(`Na vrsti je: ${getPlayerName(turnPlayer)}`);
-  if (turnPlayer !== 0) {
-    setTimeout(() => aiPlayTurn(turnPlayer), 650);
-  }
+  updateUI(`Na vrsti: ${getPlayerName(turnPlayer)}`);
+  if (turnPlayer !== 0) setTimeout(() => aiPlayTurn(turnPlayer), 650);
 }
 
 function humanPassTrick() {
@@ -740,32 +936,29 @@ function humanPassTrick() {
 
 function finishTrick() {
   const pts = trickPoints();
-  const isLastTrick = deck.length === 0 && hands.every(h => h.length === 0);
-  const totalWonPts = pts + (isLastTrick ? 10 : 0);
+  const isLast = deck.length === 0 && hands.every(h => h.length === 0);
+  const wonPts = pts + (isLast ? 10 : 0);
 
-  updateUI(`${getPlayerName(currentWinner)} pobere štih (+${totalWonPts} točk)!`);
+  updateUI(`${getPlayerName(currentWinner)} pobere štih (+${wonPts} točk)!`);
   playSound('collect');
 
   const trickEl = document.getElementById('trick-cards');
-  const dirMap = getPlayerDirection(currentWinner);
-  trickEl.style.transform = `translate(${dirMap.x}px, ${dirMap.y}px) scale(0.3)`;
+  const dir = getPlayerDirection(currentWinner);
+  trickEl.style.transform = `translate(${dir.x}px, ${dir.y}px) scale(0.3)`;
   trickEl.style.opacity = '0';
 
   setTimeout(() => {
     if (config.mode === 4) {
-      const team = (currentWinner === 0 || currentWinner === 2) ? 0 : 1;
-      scores[team] += totalWonPts;
+      scores[(currentWinner % 2 === 0) ? 0 : 1] += wonPts;
     } else {
-      scores[currentWinner] += totalWonPts;
+      scores[currentWinner] += wonPts;
     }
 
     const n = config.mode;
     while (deck.length > 0 && hands[currentWinner].length < 4) {
       for (let i = 0; i < n; i++) {
         const p = (currentWinner + i) % n;
-        if (deck.length > 0 && hands[p].length < 4) {
-          hands[p].push(deck.pop());
-        }
+        if (deck.length > 0 && hands[p].length < 4) hands[p].push(deck.pop());
       }
     }
 
@@ -777,200 +970,200 @@ function finishTrick() {
     currentTrick = [];
     isExtended = false;
 
-    if (isLastTrick) {
-      endGame();
-      return;
-    }
+    if (isLast) { endGame(); return; }
 
     leadPlayer = currentWinner;
     turnPlayer = currentWinner;
     busy = false;
-    updateUI(`Na vrsti je: ${getPlayerName(turnPlayer)}`);
-
-    if (turnPlayer !== 0) {
-      setTimeout(() => aiPlayTurn(turnPlayer), 650);
-    }
+    updateUI(`Na vrsti: ${getPlayerName(turnPlayer)}`);
+    if (turnPlayer !== 0) setTimeout(() => aiPlayTurn(turnPlayer), 650);
   }, 550);
 }
 
 /* =========================================================================
-   UMETNA INTELIGENCA (AI)
+   AI LOGIKA
    ========================================================================= */
-function isPartner(p1, p2) {
-  return config.mode === 4 && (p1 % 2 === p2 % 2);
-}
+function isPartner(p1, p2) { return config.mode === 4 && (p1 % 2 === p2 % 2); }
 
 function aiDecideExtend(player) {
   const pts = trickPoints();
-  const teamWinning = (currentWinner === player) || isPartner(player, currentWinner);
-  const leadRank = getLeadRank();
-  const validIndices = hands[player]
-    .map((c, idx) => ({ c, idx }))
-    .filter(x => x.c.rank === leadRank || x.c.rank === '7');
+  const teamWin = (currentWinner === player) || isPartner(player, currentWinner);
+  const lr = getLeadRank();
+  const valid = hands[player].map((c, idx) => ({ c, idx })).filter(x => x.c.rank === lr || x.c.rank === '7');
 
-  if (teamWinning) {
-    finishTrick();
-    return;
-  }
-
-  const nonSeven = validIndices.find(x => x.c.rank === leadRank);
-  if (nonSeven) {
-    playCard(player, nonSeven.idx);
-  } else if (pts >= 10 && config.diff !== 'easy') {
-    playCard(player, validIndices[0].idx);
-  } else {
-    finishTrick();
-  }
+  if (teamWin) { finishTrick(); return; }
+  const nonSeven = valid.find(x => x.c.rank === lr);
+  if (nonSeven) playCard(player, nonSeven.idx);
+  else if (pts >= 10 && config.diff !== 'easy') playCard(player, valid[0].idx);
+  else finishTrick();
 }
 
 function aiPlayTurn(player) {
   const hand = hands[player];
-  const validIndices = hand.map((_, i) => i).filter(i => isCardPlayable(player, hand[i]));
+  const valid = hand.map((_, i) => i).filter(i => isCardPlayable(player, hand[i]));
 
   if (config.diff === 'easy') {
-    const rand = validIndices[Math.floor(Math.random() * validIndices.length)];
-    playCard(player, rand);
+    playCard(player, valid[Math.floor(Math.random() * valid.length)]);
     return;
   }
 
-  const leadRank = getLeadRank();
+  const lr = getLeadRank();
   const pts = trickPoints();
-  const teamWinning = currentTrick.length > 0 && (currentWinner === player || isPartner(player, currentWinner));
+  const teamWin = currentTrick.length > 0 && (currentWinner === player || isPartner(player, currentWinner));
 
   if (currentTrick.length === 0) {
-    const safeLow = validIndices.find(i => cardPoints(hand[i]) === 0 && hand[i].rank !== '7');
-    if (safeLow !== undefined) { playCard(player, safeLow); return; }
-    const noSeven = validIndices.find(i => hand[i].rank !== '7');
-    playCard(player, noSeven !== undefined ? noSeven : validIndices[0]);
+    const safe = valid.find(i => cardPoints(hand[i]) === 0 && hand[i].rank !== '7');
+    if (safe !== undefined) { playCard(player, safe); return; }
+    const no7 = valid.find(i => hand[i].rank !== '7');
+    playCard(player, no7 !== undefined ? no7 : valid[0]);
     return;
   }
 
-  if (teamWinning) {
-    const pointCard = validIndices.find(i => cardPoints(hand[i]) > 0);
-    if (pointCard !== undefined && (config.diff === 'hard' || currentTrick.length === config.mode - 1)) {
-      playCard(player, pointCard);
-      return;
+  if (teamWin) {
+    const ptCard = valid.find(i => cardPoints(hand[i]) > 0);
+    if (ptCard !== undefined && (config.diff === 'hard' || currentTrick.length === config.mode - 1)) {
+      playCard(player, ptCard); return;
     }
-    const trash = validIndices.find(i => cardPoints(hand[i]) === 0 && hand[i].rank !== '7');
-    playCard(player, trash !== undefined ? trash : validIndices[0]);
+    const trash = valid.find(i => cardPoints(hand[i]) === 0 && hand[i].rank !== '7');
+    playCard(player, trash !== undefined ? trash : valid[0]);
     return;
   }
 
   if (pts >= 10 || (config.diff === 'hard' && Math.random() > 0.4)) {
-    const matchCard = validIndices.find(i => hand[i].rank === leadRank);
-    if (matchCard !== undefined) { playCard(player, matchCard); return; }
-    const sevenCard = validIndices.find(i => hand[i].rank === '7');
-    if (sevenCard !== undefined && pts >= 10) { playCard(player, sevenCard); return; }
+    const match = valid.find(i => hand[i].rank === lr);
+    if (match !== undefined) { playCard(player, match); return; }
+    const seven = valid.find(i => hand[i].rank === '7');
+    if (seven !== undefined && pts >= 10) { playCard(player, seven); return; }
   }
 
-  const trash = validIndices.find(i => cardPoints(hand[i]) === 0 && hand[i].rank !== '7');
-  playCard(player, trash !== undefined ? trash : validIndices[0]);
+  const trash = valid.find(i => cardPoints(hand[i]) === 0 && hand[i].rank !== '7');
+  playCard(player, trash !== undefined ? trash : valid[0]);
 }
 
 /* =========================================================================
    PRIKAZ IN UI
    ========================================================================= */
 function getPlayerName(p) {
-  if (p === 0) {
-    if (window.currentUser && window.currentUser.displayName) {
-      return window.currentUser.displayName.split(' ')[0];
-    }
-    return 'Ti';
-  }
-  if (config.mode === 4) {
-    return ['Ti', 'Nasprotnik 1', 'Partner', 'Nasprotnik 2'][p];
-  }
-  return ['Ti', 'Igralec 2', 'Igralec 3'][p];
+  if (p === 0) return window.currentUser ? window.currentUser.displayName.split(' ')[0] : 'Ti';
+  if (config.mode === 4) return ['Ti', AI_BOTS.left.name, AI_BOTS.partner.name, AI_BOTS.right.name][p];
+  return ['Ti', AI_BOTS.left.name, AI_BOTS.right.name][p];
 }
-
 function getSlotId(p) {
   if (p === 0) return 'bottom';
   if (config.mode === 4) return ['bottom', 'left', 'top', 'right'][p];
   return ['bottom', 'left', 'right'][p];
 }
-
 function getPlayerDirection(p) {
-  const slot = getSlotId(p);
-  if (slot === 'bottom') return { x: 0, y: 180 };
-  if (slot === 'top') return { x: 0, y: -180 };
-  if (slot === 'left') return { x: -250, y: 0 };
-  return { x: 250, y: 0 };
+  const s = getSlotId(p);
+  if (s === 'bottom') return { x: 0, y: 180 };
+  if (s === 'top') return { x: 0, y: -180 };
+  if (s === 'left') return { x: -260, y: 0 };
+  return { x: 260, y: 0 };
 }
 
 function renderCardHTML(card, playable = false, idx = -1) {
   const cls = `card ${card.isRed ? 'red' : 'black'} ${playable ? 'playable' : (turnPlayer === 0 ? 'disabled' : '')}`;
-  const clickAttr = playable ? `onclick="playCard(0, ${idx})"` : '';
-  return `<div class="${cls}" ${clickAttr}>
-    <div>${card.rank}</div>
+  const click = playable ? `onclick="playCard(0, ${idx})"` : '';
+  return `<div class="${cls}" ${click}>
+    <div class="card-corner"><span>${card.rank}</span><small>${card.suit}</small></div>
     <div class="card-center">${card.suit}</div>
-    <div class="card-bottom">${card.rank}</div>
+    <div class="card-corner card-bottom"><span>${card.rank}</span><small>${card.suit}</small></div>
   </div>`;
 }
 
-window.updateUI = function(statusText) {
-  if (statusText) document.getElementById('status-banner').textContent = statusText;
-  document.getElementById('deck-indicator').textContent = `Talon: ${deck.length} kart | V štihu: ${trickPoints()} točk`;
-  document.getElementById('badge-bottom').textContent = getPlayerName(0);
+function updateUI(statusText) {
+  if (statusText) document.getElementById('status-bar').textContent = statusText;
+  document.getElementById('deck-badge').textContent = `Talon: ${deck.length} kart | V štihu: ${trickPoints()} točk`;
 
   const sb = document.getElementById('scoreboard');
   if (config.mode === 4) {
-    sb.innerHTML = `<span>Vi (${getPlayerName(0)} + Partner): <b>${scores[0]}</b></span> <span>Nasprotnika: <b>${scores[1]}</b></span>`;
+    sb.innerHTML = `<span>Vi (${getPlayerName(0)} & ${AI_BOTS.partner.name}): <b style="color:var(--gold)">${scores[0]}</b></span> <span>Nasprotnika: <b>${scores[1]}</b></span>`;
   } else {
-    sb.innerHTML = `<span>${getPlayerName(0)}: <b>${scores[0]}</b></span> <span>Igralec 2: <b>${scores[1]}</b></span> <span>Igralec 3: <b>${scores[2]}</b></span>`;
+    sb.innerHTML = `<span>${getPlayerName(0)}: <b style="color:var(--gold)">${scores[0]}</b></span> <span>${AI_BOTS.left.name}: <b>${scores[1]}</b></span> <span>${AI_BOTS.right.name}: <b>${scores[2]}</b></span>`;
   }
 
-  const passBtn = document.getElementById('btn-pass');
-  passBtn.style.display = (turnPlayer === 0 && isExtended && !busy) ? 'inline-block' : 'none';
+  document.getElementById('btn-pass').style.display = (turnPlayer === 0 && isExtended && !busy) ? 'inline-block' : 'none';
 
-  ['bottom', 'left', 'top', 'right'].forEach(slot => {
-    const b = document.getElementById('badge-' + slot);
-    b.classList.remove('active', 'winner-trick');
+  ['bottom', 'left', 'top', 'right'].forEach(s => {
+    document.getElementById('pill-' + s).classList.remove('active', 'holding-trick');
   });
-  document.getElementById('badge-' + getSlotId(turnPlayer)).classList.add('active');
+  document.getElementById('pill-' + getSlotId(turnPlayer)).classList.add('active');
   if (currentTrick.length > 0) {
-    document.getElementById('badge-' + getSlotId(currentWinner)).classList.add('winner-trick');
+    document.getElementById('pill-' + getSlotId(currentWinner)).classList.add('holding-trick');
   }
 
   for (let p = 0; p < config.mode; p++) {
     const slot = getSlotId(p);
-    const container = document.getElementById('hand-' + slot);
+    const el = document.getElementById('hand-' + slot);
     if (p === 0) {
-      container.innerHTML = hands[0].map((c, i) => {
-        const canPlay = (turnPlayer === 0 && !busy && isCardPlayable(0, c));
-        return renderCardHTML(c, canPlay, i);
-      }).join('');
+      el.innerHTML = hands[0].map((c, i) => renderCardHTML(c, (turnPlayer === 0 && !busy && isCardPlayable(0, c)), i)).join('');
     } else {
-      container.innerHTML = hands[p].map(() => `<div class="card-back"></div>`).join('');
+      el.innerHTML = hands[p].map(() => `<div class="card-back"></div>`).join('');
     }
   }
 
   const visibleTrick = currentTrick.slice(-4);
-  document.getElementById('trick-cards').innerHTML = visibleTrick.map(item => {
-    return `<div class="card ${item.card.isRed ? 'red' : 'black'}">
-      <div>${item.card.rank}</div>
+  document.getElementById('trick-cards').innerHTML = visibleTrick.map(item => `
+    <div class="card ${item.card.isRed ? 'red' : 'black'}">
+      <div class="card-corner"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
       <div class="card-center">${item.card.suit}</div>
-      <div class="card-bottom">${item.card.rank}</div>
-    </div>`;
-  }).join('');
-};
+      <div class="card-corner card-bottom"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
+    </div>
+  `).join('');
+}
 
-function endGame() {
-  let won = false;
-  let msg = '';
+async function endGame() {
+  let won = false, myScore = scores[0], oppScore = 0, msg = '';
   if (config.mode === 4) {
-    won = scores[0] > scores[1];
-    msg = `Vi: <b>${scores[0]} točk</b><br>Nasprotnika: <b>${scores[1]} točk</b>`;
+    oppScore = scores[1];
+    won = myScore > oppScore;
+    msg = `Vi (${getPlayerName(0)} & ${AI_BOTS.partner.name}): <b>${myScore} točk</b><br>Nasprotnika: <b>${oppScore} točk</b>`;
   } else {
-    const maxScore = Math.max(...scores);
-    won = scores[0] === maxScore && scores[0] > scores[1] && scores[0] > scores[2];
-    msg = `${getPlayerName(0)}: <b>${scores[0]}</b> | Igralec 2: <b>${scores[1]}</b> | Igralec 3: <b>${scores[2]}</b>`;
+    oppScore = Math.max(scores[1], scores[2]);
+    won = myScore > oppScore;
+    msg = `${getPlayerName(0)}: <b>${scores[0]}</b> | ${AI_BOTS.left.name}: <b>${scores[1]}</b> | ${AI_BOTS.right.name}: <b>${scores[2]}</b>`;
   }
 
-  saveStat(won);
-  if (won) playSound('win');
+  // Posodobi statistiko in zabeleži igro
+  const keys = getKeys();
+  const prevStats = getStats();
+  const prevAchs = computeAchievements(prevStats);
 
+  const newStats = {
+    played: prevStats.played + 1,
+    won: prevStats.won + (won ? 1 : 0),
+    totalPoints: (prevStats.totalPoints || 0) + myScore,
+    currentStreak: won ? (prevStats.currentStreak || 0) + 1 : 0,
+    bestStreak: Math.max(prevStats.bestStreak || 0, won ? (prevStats.currentStreak || 0) + 1 : 0),
+    sevensPlayed: (prevStats.sevensPlayed || 0) + sessionSevens
+  };
+  localStorage.setItem(keys.stats, JSON.stringify(newStats));
+
+  const gameRecord = {
+    timestamp: Date.now(),
+    mode: config.mode,
+    difficulty: config.diff,
+    myScore,
+    oppScore,
+    won
+  };
+  const hist = getHistory();
+  hist.unshift(gameRecord);
+  localStorage.setItem(keys.history, JSON.stringify(hist.slice(0, 30)));
+
+  const newAchs = computeAchievements(newStats).filter(a => !prevAchs.includes(a));
+  document.getElementById('go-new-badges').innerHTML = newAchs.length
+    ? '<div style="font-size:0.85rem; color:#94a3b8; margin-bottom:4px;">Novi dosežki:</div>' + newAchs.map(a => `<span class="badge-ach">${a}</span>`).join('')
+    : '';
+
+  refreshLocalProfile();
+  if (typeof window.recordGameToFirebase === 'function') {
+    await window.recordGameToFirebase(gameRecord, newStats);
+  }
+
+  if (won) playSound('win');
   document.getElementById('go-title').textContent = won ? '🏆 Čestitke, zmagal si!' : 'Konec igre';
-  document.getElementById('go-details').innerHTML = msg;
+  document.getElementById('go-summary').innerHTML = msg;
   document.getElementById('gameover-overlay').style.display = 'flex';
 }
 </script>
