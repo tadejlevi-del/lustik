@@ -1,39 +1,32 @@
   :root {
-    --bg-canvas: radial-gradient(circle at 50% 45%, #162238 0%, #0b111e 60%, #05080f 100%);
-    --felt-surface: radial-gradient(ellipse at 50% 40%, #145338 0%, #0b3322 70%, #061f14 100%);
-    --wood-rail: linear-gradient(145deg, #3e2415 0%, #24130a 50%, #160b05 100%);
-    --glass-bg: rgba(15, 23, 42, 0.72);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --gold: #fbbf24;
-    --gold-glow: rgba(251, 191, 36, 0.45);
-    --emerald: #10b981;
-    --card-w: 88px;
-    --card-h: 128px;
+    --felt-dark: #062b1c;
+    --felt-light: #0f5c3a;
+    --gold: #f59e0b;
+    --gold-light: #fbbf24;
+    --card-w: 84px;
+    --card-h: 122px;
   }
 
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: var(--bg-canvas);
-    color: #f8fafc;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at center, var(--felt-light) 0%, var(--felt-dark) 100%);
+    color: #fff;
     height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
   }
 
-  /* Moderna lebdeča glava */
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 24px;
-    background: rgba(9, 13, 22, 0.65);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--glass-border);
-    z-index: 30;
+    padding: 10px 20px;
+    background: rgba(0, 0, 0, 0.38);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    z-index: 20;
   }
   .brand {
     display: flex;
@@ -41,411 +34,322 @@
     gap: 10px;
     font-size: 1.25rem;
     font-weight: 800;
-    letter-spacing: 0.6px;
-    background: linear-gradient(135deg, #fde68a, #f59e0b);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+    color: var(--gold-light);
   }
   .room-pill {
-    background: rgba(251, 191, 36, 0.15);
-    border: 1px solid rgba(251, 191, 36, 0.5);
-    color: var(--gold);
-    -webkit-text-fill-color: var(--gold);
-    padding: 3px 10px;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 2px 10px;
     border-radius: 99px;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 700;
     display: none;
   }
   .scoreboard {
     display: flex;
-    gap: 20px;
-    background: rgba(255, 255, 255, 0.06);
-    padding: 7px 20px;
+    gap: 18px;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 6px 18px;
     border-radius: 99px;
-    border: 1px solid var(--glass-border);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     font-size: 0.92rem;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
   .controls { display: flex; gap: 8px; align-items: center; }
   .btn-icon {
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid var(--glass-border);
-    color: #e2e8f0;
-    padding: 8px 13px;
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 10px;
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.84rem;
-    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    font-size: 0.85rem;
+    transition: 0.2s;
   }
-  .btn-icon:hover {
-    background: rgba(255, 255, 255, 0.16);
-    transform: translateY(-1px);
-  }
+  .btn-icon:hover { background: rgba(255, 255, 255, 0.24); }
 
-  /* Prostor mize */
   #table-wrap {
     flex: 1;
     position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
-    perspective: 1100px;
   }
 
-  /* Moderna klubska miza z lesenim/usnjenim robom in globino */
-  #table-surface {
-    position: absolute;
-    width: min(88vw, 1080px);
-    height: min(76vh, 660px);
-    border-radius: 260px;
-    background: var(--felt-surface);
-    box-shadow:
-      0 0 0 14px #1f130c,
-      0 0 0 16px rgba(251, 191, 36, 0.35),
-      0 30px 70px rgba(0, 0, 0, 0.85),
-      inset 0 0 90px rgba(0, 0, 0, 0.65);
-    pointer-events: none;
-  }
-  #table-surface::after {
-    content: '';
-    position: absolute;
-    inset: 22px;
-    border-radius: 240px;
-    border: 1px solid rgba(251, 191, 36, 0.18);
-  }
-
-  /* Pozicije igralcev */
   .player-seat {
     position: absolute;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     z-index: 10;
   }
-  #seat-bottom { bottom: 14px; }
-  #seat-top { top: 14px; }
-  #seat-left { left: 22px; top: 50%; transform: translateY(-50%); }
-  #seat-right { right: 22px; top: 50%; transform: translateY(-50%); }
+  #seat-bottom { bottom: 12px; }
+  #seat-top { top: 12px; }
+  #seat-left { left: 18px; top: 50%; transform: translateY(-50%); }
+  #seat-right { right: 18px; top: 50%; transform: translateY(-50%); }
 
-  /* Glassmorphism kartica igralca */
   .player-pill {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    padding: 6px 16px 6px 7px;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 5px 14px 5px 6px;
     border-radius: 99px;
-    border: 1.5px solid var(--glass-border);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    border: 2px solid transparent;
+    transition: 0.25s;
   }
   .player-pill.active {
-    border-color: var(--gold);
-    box-shadow: 0 0 22px var(--gold-glow), 0 8px 24px rgba(0, 0, 0, 0.5);
-    transform: scale(1.04);
+    border-color: var(--gold-light);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.65);
   }
   .player-pill.holding-trick {
-    border-color: var(--emerald);
-    background: rgba(6, 78, 59, 0.82);
+    border-color: #34d399;
+    background: rgba(6, 78, 59, 0.85);
   }
   .avatar {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(255, 255, 255, 0.35);
+    border: 2px solid rgba(255, 255, 255, 0.4);
   }
   .player-meta { display: flex; flex-direction: column; text-align: left; }
-  .player-name { font-weight: 700; font-size: 0.9rem; line-height: 1.15; }
-  .player-role { font-size: 0.72rem; color: #94a3b8; font-weight: 500; }
+  .player-name { font-weight: 700; font-size: 0.88rem; }
+  .player-role { font-size: 0.72rem; color: #cbd5e1; }
 
-  /* Pahljača kart v roki igralca */
   .hand {
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: var(--card-h);
-    position: relative;
   }
   #hand-bottom .card {
-    margin: 0 -8px;
-    transform-origin: bottom center;
+    margin: 0 -6px;
   }
-  #hand-bottom .card:nth-child(1) { transform: rotate(-7deg) translateY(6px); }
-  #hand-bottom .card:nth-child(2) { transform: rotate(-2.5deg) translateY(1px); }
-  #hand-bottom .card:nth-child(3) { transform: rotate(2.5deg) translateY(1px); }
-  #hand-bottom .card:nth-child(4) { transform: rotate(7deg) translateY(6px); }
-
   #hand-bottom .card.playable:hover {
-    transform: translateY(-24px) rotate(0deg) scale(1.08) !important;
+    transform: translateY(-18px) scale(1.06);
     z-index: 25;
-    box-shadow: 0 0 24px var(--gold-glow), 0 18px 30px rgba(0, 0, 0, 0.65);
   }
-
-  #seat-left .hand, #seat-right .hand {
-    flex-direction: column;
-    min-height: auto;
-  }
+  #seat-left .hand, #seat-right .hand { flex-direction: column; min-height: auto; }
   #seat-left .card-back, #seat-right .card-back {
-    width: 52px;
-    height: 76px;
-    margin-top: -54px;
+    width: 50px;
+    height: 72px;
+    margin-top: -50px;
     transform: rotate(90deg);
   }
   #seat-left .card-back:first-child, #seat-right .card-back:first-child { margin-top: 0; }
-  #seat-top .card-back { width: 56px; height: 82px; margin: 0 -10px; }
+  #seat-top .card-back { width: 54px; height: 78px; margin: 0 -10px; }
 
-  /* Sodobne karte */
   .card {
     width: var(--card-w);
     height: var(--card-h);
-    background: linear-gradient(160deg, #ffffff 0%, #f8fafc 75%, #e2e8f0 100%);
-    border-radius: 12px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255,255,255,0.9);
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 8px;
+    padding: 7px;
     font-weight: 800;
-    font-size: 1.2rem;
+    font-size: 1.15rem;
     position: relative;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, opacity 0.2s;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
   }
-  .card.red { color: #e11d48; }
+  .card.red { color: #dc2626; }
   .card.black { color: #0f172a; }
   .card.playable {
     cursor: pointer;
-    box-shadow: 0 0 0 2.5px var(--gold), 0 10px 22px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 0 2.5px var(--gold-light), 0 8px 18px rgba(0, 0, 0, 0.5);
   }
-  .card.disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.25); }
-  .card-corner { line-height: 1; display: flex; flex-direction: column; align-items: center; width: 22px; }
-  .card-corner small { font-size: 0.9rem; margin-top: 1px; }
-  .card-center { font-size: 2.35rem; text-align: center; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.08)); }
+  .card.disabled { opacity: 0.45; cursor: not-allowed; }
+  .card-corner { line-height: 1; display: flex; flex-direction: column; align-items: center; width: 20px; }
+  .card-corner small { font-size: 0.85rem; }
+  .card-center { font-size: 2.25rem; text-align: center; line-height: 1; }
   .card-bottom { transform: rotate(180deg); align-self: flex-end; }
 
-  /* Zlata oznaka za točkovne karte (10 in A) */
   .card.point-card::before {
     content: '10';
     position: absolute;
-    top: 6px;
-    right: 7px;
+    top: 5px;
+    right: 6px;
     font-size: 0.65rem;
     font-weight: 800;
-    background: rgba(245, 158, 11, 0.16);
+    background: #fef3c7;
     color: #b45309;
-    padding: 1px 5px;
-    border-radius: 6px;
+    padding: 1px 4px;
+    border-radius: 4px;
   }
 
-  /* Hrbtna stran karte */
   .card-back {
     width: var(--card-w);
     height: var(--card-h);
-    border-radius: 12px;
-    background:
-      radial-gradient(circle at center, rgba(251,191,36,0.22) 0%, transparent 65%),
-      repeating-linear-gradient(45deg, #1e293b 0px, #1e293b 6px, #0f172a 6px, #0f172a 12px);
-    border: 2.5px solid #cbd5e1;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+    border-radius: 10px;
+    background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 6px, #1d4ed8 6px, #1d4ed8 12px);
+    border: 3px solid #f8fafc;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   }
 
-  /* Sredina mize - naravni kupček pred igralci */
   #center-zone {
     width: 340px;
-    height: 240px;
+    height: 220px;
     position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
   }
 
-  /* Vizualni kupček talona ob strani */
   #deck-stack {
     position: absolute;
-    left: -135px;
+    left: -120px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
   .deck-visual {
-    width: 62px;
-    height: 90px;
-    border-radius: 10px;
-    background: repeating-linear-gradient(45deg, #1e293b 0px, #1e293b 5px, #0f172a 5px, #0f172a 10px);
-    border: 2px solid #e2e8f0;
-    box-shadow: 3px 3px 0 #94a3b8, 6px 6px 0 #475569, 0 10px 20px rgba(0,0,0,0.6);
+    width: 58px;
+    height: 84px;
+    border-radius: 8px;
+    background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 5px, #1d4ed8 5px, #1d4ed8 10px);
+    border: 2px solid #fff;
+    box-shadow: 2px 2px 0 #cbd5e1, 4px 4px 0 #94a3b8, 0 8px 14px rgba(0,0,0,0.5);
     display: flex;
     justify-content: center;
     align-items: center;
     font-weight: 800;
-    font-size: 1.05rem;
-    color: var(--gold);
+    font-size: 1rem;
+    color: #fff;
+    text-shadow: 0 1px 3px #000;
   }
   .trick-pts-pill {
-    background: rgba(15, 23, 42, 0.8);
-    border: 1px solid rgba(251, 191, 36, 0.4);
-    color: var(--gold);
-    padding: 3px 10px;
+    background: rgba(0, 0, 0, 0.55);
+    color: var(--gold-light);
+    padding: 2px 8px;
     border-radius: 99px;
     font-size: 0.78rem;
     font-weight: 700;
   }
 
-  /* Prostor kamor letijo odigrane karte */
+  /* Kup kart na sredini mize (v vrsto kot v originalu) */
   #trick-cards {
-    position: relative;
-    width: 240px;
-    height: 200px;
-    transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.5s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: var(--card-h);
+    transition: transform 0.5s ease-in, opacity 0.5s ease-in;
+  }
+  #trick-cards .card {
+    margin-left: -26px;
+    animation: cardDrop 0.22s ease-out;
+  }
+  #trick-cards .card:first-child { margin-left: 0; }
+
+  @keyframes cardDrop {
+    from { transform: scale(1.22) translateY(-16px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
   }
 
-  .played-card {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    margin-left: calc(var(--card-w) / -2);
-    margin-top: calc(var(--card-h) / -2);
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
-  }
-
-  /* Animacija meta karte iz smeri igralca na mizo */
-  @keyframes throwFromBottom {
-    0% { opacity: 0; transform: translate(0, 150px) scale(1.18) rotate(0deg); }
-    100% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot)); }
-  }
-  @keyframes throwFromTop {
-    0% { opacity: 0; transform: translate(0, -150px) scale(1.18) rotate(180deg); }
-    100% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot)); }
-  }
-  @keyframes throwFromLeft {
-    0% { opacity: 0; transform: translate(-210px, 0) scale(1.18) rotate(-45deg); }
-    100% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot)); }
-  }
-  @keyframes throwFromRight {
-    0% { opacity: 0; transform: translate(210px, 0) scale(1.18) rotate(45deg); }
-    100% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot)); }
-  }
-
-  .anim-bottom { animation: throwFromBottom 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .anim-top    { animation: throwFromTop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .anim-left   { animation: throwFromLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .anim-right  { animation: throwFromRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-
-  /* Vrstica stanja pod sredino */
   #status-bar {
     position: absolute;
-    bottom: -34px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(10px);
+    bottom: -30px;
+    background: rgba(0, 0, 0, 0.65);
     border: 1px solid rgba(251, 191, 36, 0.45);
-    padding: 6px 20px;
+    padding: 5px 16px;
     border-radius: 99px;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     font-weight: 600;
     white-space: nowrap;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    z-index: 15;
   }
   #btn-pass {
     position: absolute;
-    bottom: -76px;
-    background: linear-gradient(135deg, #f59e0b, #d97706);
+    bottom: -72px;
+    background: var(--gold);
     color: #fff;
     border: none;
-    padding: 8px 22px;
+    padding: 7px 18px;
     border-radius: 99px;
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.5);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.5);
     display: none;
-    z-index: 20;
-    transition: transform 0.2s;
   }
-  #btn-pass:hover { transform: scale(1.05); }
+  #btn-pass:hover { background: #d97706; }
 
-  /* Modali */
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(3, 7, 18, 0.8);
-    backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(5px);
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 100;
   }
   .modal {
-    background: linear-gradient(180deg, #111827 0%, #0b0f19 100%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 24px;
-    padding: 26px;
+    background: #0f291e;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 20px;
+    padding: 24px;
     width: 92%;
     max-width: 520px;
     max-height: 90vh;
     overflow-y: auto;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
   }
-  .modal h2 { margin: 0 0 14px 0; color: var(--gold); text-align: center; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 18px; background: rgba(255,255,255,0.05); padding: 5px; border-radius: 14px; }
+  .modal h2 { margin: 0 0 14px 0; color: var(--gold-light); text-align: center; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; background: rgba(0,0,0,0.35); padding: 4px; border-radius: 12px; }
   .tab-btn {
     flex: 1;
-    padding: 9px 6px;
+    padding: 8px 6px;
     border: none;
     background: transparent;
-    color: #94a3b8;
+    color: #cbd5e1;
     font-weight: 700;
     font-size: 0.82rem;
-    border-radius: 10px;
+    border-radius: 9px;
     cursor: pointer;
-    transition: 0.2s;
   }
-  .tab-btn.active { background: var(--gold); color: #0f172a; }
+  .tab-btn.active { background: var(--gold); color: #052e16; }
 
-  .option-group { margin-bottom: 15px; }
-  .option-group label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 7px; font-weight: 600; }
+  .option-group { margin-bottom: 14px; }
+  .option-group label { display: block; font-size: 0.85rem; color: #e2e8f0; margin-bottom: 6px; font-weight: 600; }
   .btn-group { display: flex; gap: 8px; }
   .btn-choice {
     flex: 1;
-    padding: 11px;
-    border: 1px solid rgba(255,255,255,0.16);
-    background: rgba(255,255,255,0.04);
-    color: #f8fafc;
-    border-radius: 12px;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    border-radius: 10px;
     cursor: pointer;
     font-weight: 600;
-    transition: 0.2s;
   }
-  .btn-choice.selected { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+  .btn-choice.selected { background: var(--gold); color: #052e16; border-color: var(--gold); }
 
   .btn-primary {
     width: 100%;
-    padding: 13px;
-    background: linear-gradient(135deg, #10b981, #059669);
+    padding: 12px;
+    background: #16a34a;
     color: white;
     border: none;
-    border-radius: 14px;
-    font-size: 1.02rem;
+    border-radius: 12px;
+    font-size: 1rem;
     font-weight: 700;
     cursor: pointer;
-    margin-top: 8px;
-    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
-    transition: 0.2s;
+    margin-top: 6px;
   }
-  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-primary:hover { background: #15803d; }
 
   .input-code {
     flex: 1;
-    padding: 11px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: rgba(255,255,255,0.07);
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(0,0,0,0.35);
     color: #fff;
     font-size: 1.1rem;
     font-weight: 700;
@@ -454,17 +358,17 @@
     text-align: center;
   }
   .lobby-box {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 16px;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
     padding: 16px;
     margin-top: 12px;
   }
   .lobby-code-big {
-    font-size: 2.1rem;
+    font-size: 2rem;
     font-weight: 900;
     letter-spacing: 6px;
-    color: var(--gold);
+    color: var(--gold-light);
     text-align: center;
     margin: 6px 0;
   }
@@ -473,49 +377,49 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(255,255,255,0.06);
-    padding: 9px 14px;
-    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    padding: 8px 12px;
+    border-radius: 8px;
     font-size: 0.88rem;
   }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .kpi-card {
-    background: rgba(255,255,255,0.04);
-    padding: 11px;
-    border-radius: 14px;
+    background: rgba(0,0,0,0.35);
+    padding: 10px;
+    border-radius: 12px;
     text-align: center;
     border: 1px solid rgba(255,255,255,0.08);
   }
-  .kpi-val { font-size: 1.3rem; font-weight: 800; color: var(--gold); }
-  .kpi-lbl { font-size: 0.74rem; color: #94a3b8; }
+  .kpi-val { font-size: 1.3rem; font-weight: 800; color: var(--gold-light); }
+  .kpi-lbl { font-size: 0.74rem; color: #cbd5e1; }
 
   .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 210px; overflow-y: auto; }
   .history-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(255,255,255,0.04);
-    padding: 9px 14px;
-    border-radius: 12px;
+    background: rgba(0,0,0,0.35);
+    padding: 8px 12px;
+    border-radius: 10px;
     font-size: 0.85rem;
     border-left: 4px solid #64748b;
   }
-  .history-item.win { border-left-color: #10b981; }
+  .history-item.win { border-left-color: #22c55e; }
   .history-item.loss { border-left-color: #ef4444; }
 
   .lb-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 14px;
-    background: rgba(255,255,255,0.04);
-    border-radius: 12px;
+    padding: 8px 12px;
+    background: rgba(0,0,0,0.35);
+    border-radius: 10px;
     margin-bottom: 6px;
     font-size: 0.9rem;
   }
   .lb-user { display: flex; align-items: center; gap: 10px; }
-  .lb-user img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  .lb-user img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
 
   .auth-panel {
     margin-top: 16px;
@@ -528,7 +432,7 @@
     color: #1f2937;
     border: none;
     padding: 10px 18px;
-    border-radius: 12px;
+    border-radius: 10px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
@@ -537,10 +441,10 @@
   }
   .badge-ach {
     display: inline-block;
-    background: rgba(251, 191, 36, 0.14);
-    border: 1px solid rgba(251, 191, 36, 0.6);
-    color: var(--gold);
-    padding: 4px 11px;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 4px 10px;
     border-radius: 99px;
     font-size: 0.78rem;
     margin: 3px;
