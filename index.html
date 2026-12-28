@@ -90,6 +90,9 @@ body.big2 #hand{--w:min(24vw,17vh,128px)}
 .pl[style*="left:50%"]{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;justify-items:start;white-space:nowrap}.pl[style*="left:50%"] .av{grid-row:span 2}.pl[style*="left:50%"] .plate{margin:0}
 @media(min-width:900px){#info{display:block;top:56px;right:336px}#game{grid-template:auto 1fr auto auto auto auto/1fr 320px}#game>#bar{grid-column:1;grid-row:1}#game>#table{grid-row:2}#chat{height:auto}}
 #hand button{position:relative}
+#cbtn,#cx{display:none}
+@media(min-width:700px){#game{max-width:1100px;display:grid;grid-template:auto 1fr auto auto auto auto/minmax(0,1fr) 280px}#game>*{grid-column:1}#game>#bar{grid-row:1}#game>#table{grid-row:2}#game>#chat{grid-column:2;grid-row:1/-1;height:auto;min-height:0;padding:10px;font-size:15px;border-left:1px solid #d9b46a55}#say{flex-wrap:wrap}#txt{flex:1 1 150px}}
+@media(max-width:699px){#cbtn{display:block;order:3;position:relative}#cbtn.new::after{content:"●";position:absolute;top:-4px;right:-2px;color:#ff9f68;font-size:14px}#cx{display:block;position:absolute;top:8px;right:12px;font-size:22px}#game #chat{position:fixed;top:0;bottom:0;right:0;width:min(85vw,330px);height:auto;background:#0f1b33;padding:48px 8px 10px;z-index:7;translate:105% 0;transition:translate .25s;font-size:15px;box-shadow:-8px 0 20px #0009}#game #chat.open{translate:0}#say{flex-wrap:wrap}#txt{flex:1 1 100%}}
 .bub:empty{display:none}#room{color:#ffd46b}
 </style></head><body>
 <div class="screen" id="menu"><h1>Lustik</h1><div id="fan"></div>
@@ -311,6 +314,11 @@ row.querySelector('input').onchange=e=>{const f=e.target.files[0];if(!f)return;c
 row.querySelector('button').onclick=()=>{delete st.img[n];save(st);refresh()};box.append(row)}
 o.querySelector('#ok').before(box)}
 $('gear').onclick=$('set').onclick=()=>{settings();photos()};
+
+$('bar').insertAdjacentHTML('beforeend','<button id="cbtn" aria-label="Klepet">💬</button>');
+$('chat').insertAdjacentHTML('afterbegin','<button id="cx" aria-label="Zapri klepet">✕</button>');
+$('cbtn').onclick=()=>{$('chat').classList.toggle('open');$('cbtn').classList.remove('new')};$('cx').onclick=()=>$('chat').classList.remove('open');
+let lastMsg='';new MutationObserver(()=>{const t=$('log').lastElementChild?.textContent||'';if(!t||t==lastMsg)return;lastMsg=t;if(innerWidth<700&&!$('chat').classList.contains('open')&&!$('game').hidden){$('cbtn').classList.add('new');pop('bub','💬 '+t.slice(0,60),innerWidth/2,46,2600)}}).observe($('log'),{childList:true});
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
