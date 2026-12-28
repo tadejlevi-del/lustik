@@ -252,6 +252,7 @@ let mpRoomRef = null;
 let mySeat = 0;
 let isHost = false;
 let roomPlayers = [];
+let prevTrickCount = 0;
 
 let state = {
   deck: [],
@@ -327,6 +328,7 @@ window.startLocalGame = async () => {
   sessionSevens = 0;
   gameSaved = false;
   busy = false;
+  prevTrickCount = 0;
 
   document.getElementById('header-room-badge').style.display = 'none';
   document.getElementById('main-overlay').style.display = 'none';
@@ -423,6 +425,7 @@ function attachToRoom(code) {
   mpRoomCode = code;
   mpRoomRef = ref(db, `rooms/${code}`);
   isOnline = true;
+  prevTrickCount = 0;
 
   document.getElementById('mp-setup-panel').style.display = 'none';
   document.getElementById('mp-lobby-panel').style.display = 'block';
@@ -460,7 +463,7 @@ function attachToRoom(code) {
       document.getElementById('gameover-overlay').style.display = 'none';
 
       const gs = room.gameState;
-      const prevLen = state.currentTrick ? state.currentTrick.length : 0;
+      const oldLen = state.currentTrick ? state.currentTrick.length : 0;
       state = {
         deck: gs.deck || [],
         hands: Array.from({ length: room.mode }, (_, idx) => (gs.hands && gs.hands[idx]) ? gs.hands[idx] : []),
@@ -474,7 +477,7 @@ function attachToRoom(code) {
         statusText: gs.statusText || ''
       };
 
-      if (state.currentTrick.length > prevLen) playSound('card');
+      if (state.currentTrick.length > oldLen) playSound('card');
 
       renderSeatsMeta();
       updateUI();
@@ -501,6 +504,7 @@ window.hostStartMultiplayerGame = async () => {
   }
   sessionSevens = 0;
   gameSaved = false;
+  prevTrickCount = 0;
   const initialGs = buildInitialGameState(config.mode, filledPlayers);
   await update(mpRoomRef, {
     status: 'playing',
@@ -631,6 +635,7 @@ async function finishTrick() {
     setTimeout(() => trickEl.style.transition = 'transform 0.5s ease-in, opacity 0.5s ease-in', 50);
 
     state.currentTrick = [];
+    prevTrickCount = 0;
     state.isExtended = false;
 
     if (isLast) {
@@ -805,15 +810,21 @@ function updateUI() {
     }
   }
 
+  const curLen = state.currentTrick.length;
+  if (curLen < prevTrickCount) prevTrickCount = 0;
+
   document.getElementById('trick-cards').innerHTML = state.currentTrick.map((item, idx) => {
-    const rot = (idx - (state.currentTrick.length - 1) / 2) * 5;
+    const rot = (idx - (curLen - 1) / 2) * 5;
     const isPt = cardPoints(item.card) > 0;
-    return `<div class="card ${item.card.isRed ? 'red' : 'black'} ${isPt ? 'point-card' : ''}" style="transform: rotate(${rot}deg)">
+    const isNew = idx >= prevTrickCount;
+    return `<div class="card ${item.card.isRed ? 'red' : 'black'} ${isPt ? 'point-card' : ''} ${isNew ? 'just-played' : ''}" style="--rot:${rot}deg;">
       <div class="card-corner"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
       <div class="card-center">${item.card.suit}</div>
       <div class="card-corner card-bottom"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
     </div>`;
   }).join('');
+
+  prevTrickCount = curLen;
 }
 
 /* =========================================================================
