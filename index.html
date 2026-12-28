@@ -27,7 +27,7 @@
 </header>
 
 <div id="table-wrap">
-  <div id="table-ring"></div>
+  <div id="table-surface"></div>
 
   <!-- Zgoraj (Partner / Sedež +2) -->
   <div id="seat-top" class="player-seat">
@@ -55,10 +55,13 @@
 
   <!-- Sredina -->
   <div id="center-zone">
-    <div id="deck-badge">Talon: 20 kart | V štihu: 0 točk</div>
+    <div id="deck-stack">
+      <div class="deck-visual" id="deck-count">20</div>
+      <div class="trick-pts-pill" id="trick-pts-badge">Štih: 0 t.</div>
+    </div>
     <div id="trick-cards"></div>
-    <button id="btn-pass" onclick="humanPassTrick()">Pusti štih</button>
     <div id="status-bar">Pripravljen na igro</div>
+    <button id="btn-pass" onclick="humanPassTrick()">Pusti štih</button>
   </div>
 
   <!-- Desno (Sedež +3 / +2 pri 3 igralcih) -->

@@ -17,9 +17,6 @@ const auth = getAuth(app);
 const db = getDatabase(app);
 const provider = new GoogleAuthProvider();
 
-/* =========================================================================
-   PORTRETI IN BOTI
-   ========================================================================= */
 const AI_BOTS = [
   { name: 'Ana', avatar: 'https://randomuser.me/api/portraits/women/44.jpg' },
   { name: 'Luka', avatar: 'https://randomuser.me/api/portraits/men/32.jpg' },
@@ -28,7 +25,7 @@ const AI_BOTS = [
 const GUEST_AVATAR = 'https://randomuser.me/api/portraits/men/85.jpg';
 
 /* =========================================================================
-   ZVOK (Web Audio API)
+   ZVOK (Realističen šum karte + pobiranje)
    ========================================================================= */
 let soundEnabled = true;
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -41,25 +38,40 @@ window.toggleSound = () => {
 function playSound(type) {
   if (!soundEnabled) return;
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
   const now = audioCtx.currentTime;
 
   if (type === 'card') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-    osc.start(now); osc.stop(now + 0.08);
+    const bufferSize = audioCtx.sampleRate * 0.065;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1100;
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.45, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.065);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
   } else if (type === 'collect') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(480, now + 0.18);
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-    osc.start(now); osc.stop(now + 0.18);
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+    osc.start(now); osc.stop(now + 0.16);
   } else if (type === 'win') {
     [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
       const o = audioCtx.createOscillator();
@@ -227,7 +239,7 @@ window.switchTab = (tab) => {
 };
 
 /* =========================================================================
-   STANJE IGRE (LOKALNO & SPLETNO)
+   STANJE IGRE IN NARAVNO POSTAVLJANJE KART NA MIZO
    ========================================================================= */
 const SUITS = ['♥', '♦', '♣', '♠'];
 const RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -239,7 +251,8 @@ let mpRoomCode = null;
 let mpRoomRef = null;
 let mySeat = 0;
 let isHost = false;
-let roomPlayers = []; // [{uid, name, photoURL, isBot}]
+let roomPlayers = [];
+let lastAnimatedTrickLen = 0;
 
 let state = {
   deck: [],
@@ -304,6 +317,23 @@ function buildInitialGameState(mode, playersList) {
   };
 }
 
+function getCardScatter(playerIdx, trickIndex) {
+  const slot = getVisualSlot(playerIdx);
+  const cycle = Math.floor(trickIndex / config.mode);
+  const baseMap = {
+    bottom: { x: 0,   y: 44,  rot: -3 },
+    top:    { x: 0,   y: -44, rot: 4 },
+    left:   { x: -64, y: 0,   rot: 11 },
+    right:  { x: 64,  y: 0,   rot: -11 }
+  };
+  const b = baseMap[slot];
+  const seed = (trickIndex * 37 + playerIdx * 13) % 19 - 9;
+  const jitterX = seed * 1.4 + cycle * 8;
+  const jitterY = ((seed * 7) % 13 - 6) + cycle * 6;
+  const jitterRot = b.rot + seed * 1.3;
+  return { x: Math.round(b.x + jitterX), y: Math.round(b.y + jitterY), rot: Math.round(jitterRot) };
+}
+
 /* =========================================================================
    LOKALNA IGRA PROTI AI
    ========================================================================= */
@@ -315,6 +345,7 @@ window.startLocalGame = async () => {
   sessionSevens = 0;
   gameSaved = false;
   busy = false;
+  lastAnimatedTrickLen = 0;
 
   document.getElementById('header-room-badge').style.display = 'none';
   document.getElementById('main-overlay').style.display = 'none';
@@ -411,6 +442,7 @@ function attachToRoom(code) {
   mpRoomCode = code;
   mpRoomRef = ref(db, `rooms/${code}`);
   isOnline = true;
+  lastAnimatedTrickLen = 0;
 
   document.getElementById('mp-setup-panel').style.display = 'none';
   document.getElementById('mp-lobby-panel').style.display = 'block';
@@ -430,7 +462,6 @@ function attachToRoom(code) {
     const foundSeat = roomPlayers.findIndex(p => p.uid === currentUser.uid);
     if (foundSeat !== -1) mySeat = foundSeat;
 
-    // Osveži čakalnico
     const seatsHtml = [];
     for (let i = 0; i < room.mode; i++) {
       const p = roomPlayers[i];
@@ -448,8 +479,8 @@ function attachToRoom(code) {
       document.getElementById('main-overlay').style.display = 'none';
       document.getElementById('gameover-overlay').style.display = 'none';
 
-      // Pretvori Firebase objekte nazaj v polja (ker Firebase izpusti prazne tabele)
       const gs = room.gameState;
+      const prevLen = state.currentTrick ? state.currentTrick.length : 0;
       state = {
         deck: gs.deck || [],
         hands: Array.from({ length: room.mode }, (_, idx) => (gs.hands && gs.hands[idx]) ? gs.hands[idx] : []),
@@ -462,6 +493,8 @@ function attachToRoom(code) {
         status: gs.status || 'playing',
         statusText: gs.statusText || ''
       };
+
+      if (state.currentTrick.length > prevLen) playSound('card');
 
       renderSeatsMeta();
       updateUI();
@@ -488,6 +521,7 @@ window.hostStartMultiplayerGame = async () => {
   }
   sessionSevens = 0;
   gameSaved = false;
+  lastAnimatedTrickLen = 0;
   const initialGs = buildInitialGameState(config.mode, filledPlayers);
   await update(mpRoomRef, {
     status: 'playing',
@@ -594,7 +628,7 @@ async function finishTrick() {
 
   const trickEl = document.getElementById('trick-cards');
   const dir = getSeatDirection(state.currentWinner);
-  trickEl.style.transform = `translate(${dir.x}px, ${dir.y}px) scale(0.3)`;
+  trickEl.style.transform = `translate(${dir.x}px, ${dir.y}px) scale(0.25)`;
   trickEl.style.opacity = '0';
 
   setTimeout(async () => {
@@ -615,9 +649,10 @@ async function finishTrick() {
     trickEl.style.transition = 'none';
     trickEl.style.transform = 'translate(0,0) scale(1)';
     trickEl.style.opacity = '1';
-    setTimeout(() => trickEl.style.transition = 'transform 0.5s ease-in, opacity 0.5s ease-in', 50);
+    setTimeout(() => trickEl.style.transition = 'transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.5s ease', 50);
 
     state.currentTrick = [];
+    lastAnimatedTrickLen = 0;
     state.isExtended = false;
 
     if (isLast) {
@@ -641,7 +676,7 @@ async function finishTrick() {
     } else if (state.turnPlayer !== mySeat) {
       setTimeout(() => aiPlayTurn(state.turnPlayer), 650);
     }
-  }, 550);
+  }, 650);
 }
 
 /* =========================================================================
@@ -746,7 +781,8 @@ function renderSeatsMeta() {
 }
 
 function renderCardHTML(card, playable = false, idx = -1) {
-  const cls = `card ${card.isRed ? 'red' : 'black'} ${playable ? 'playable' : (state.turnPlayer === mySeat ? 'disabled' : '')}`;
+  const isPt = cardPoints(card) > 0;
+  const cls = `card ${card.isRed ? 'red' : 'black'} ${isPt ? 'point-card' : ''} ${playable ? 'playable' : (state.turnPlayer === mySeat ? 'disabled' : '')}`;
   const click = playable ? `onclick="playCard(${mySeat}, ${idx})"` : '';
   return `<div class="${cls}" ${click}>
     <div class="card-corner"><span>${card.rank}</span><small>${card.suit}</small></div>
@@ -757,7 +793,9 @@ function renderCardHTML(card, playable = false, idx = -1) {
 
 function updateUI() {
   document.getElementById('status-bar').textContent = state.statusText;
-  document.getElementById('deck-badge').textContent = `Talon: ${state.deck.length} kart | V štihu: ${trickPoints()} točk`;
+  document.getElementById('deck-count').textContent = state.deck.length;
+  document.getElementById('deck-stack').style.opacity = state.deck.length > 0 ? '1' : '0.35';
+  document.getElementById('trick-pts-badge').textContent = `Štih: ${trickPoints()} t.`;
 
   const sb = document.getElementById('scoreboard');
   if (config.mode === 4) {
@@ -789,14 +827,26 @@ function updateUI() {
     }
   }
 
-  const visibleTrick = state.currentTrick.slice(-4);
-  document.getElementById('trick-cards').innerHTML = visibleTrick.map(item => `
-    <div class="card ${item.card.isRed ? 'red' : 'black'}">
+  const trickContainer = document.getElementById('trick-cards');
+  const currentLen = state.currentTrick.length;
+  if (currentLen < lastAnimatedTrickLen) lastAnimatedTrickLen = 0;
+
+  trickContainer.innerHTML = state.currentTrick.map((item, idx) => {
+    const pos = getCardScatter(item.player, idx);
+    const slot = getVisualSlot(item.player);
+    const isNew = idx >= lastAnimatedTrickLen;
+    const animClass = isNew ? `anim-${slot}` : '';
+    const isPt = cardPoints(item.card) > 0;
+    const styleStr = `z-index:${idx + 1}; --tx:${pos.x}px; --ty:${pos.y}px; --rot:${pos.rot}deg; transform: translate(${pos.x}px, ${pos.y}px) rotate(${pos.rot}deg);`;
+
+    return `<div class="card played-card ${item.card.isRed ? 'red' : 'black'} ${isPt ? 'point-card' : ''} ${animClass}" style="${styleStr}">
       <div class="card-corner"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
       <div class="card-center">${item.card.suit}</div>
       <div class="card-corner card-bottom"><span>${item.card.rank}</span><small>${item.card.suit}</small></div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
+
+  lastAnimatedTrickLen = currentLen;
 }
 
 /* =========================================================================
