@@ -1,11 +1,26 @@
 <!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lustik online</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:10px;background:radial-gradient(#23806a,#0a332e);color:#fff4dc;font:18px Georgia,serif;text-align:center}
-button,input{font:inherit;border-radius:20px;border:1px solid #d9b46a;padding:6px 16px;background:#14213d;color:#fff4dc}
-.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.c{width:min(22vw,90px);background:#fff;border-radius:7px;display:block}
-.p{background:#0005;border-radius:14px;padding:4px 12px}.on{background:#ff9f68;color:#14213d}#hand button{padding:0;border:0;background:none}#hand button:disabled{opacity:.65}#table{min-height:170px;align-items:center}figure{margin:0;font-size:14px}</style>
+<style>*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;background:radial-gradient(circle,#243b6b,#14213d 75%);color:#fff4dc;font:17px Georgia,serif;text-align:center}
+h1{margin:4px}button,input{font:inherit;border-radius:20px;border:1px solid #d9b46a;padding:4px 14px;background:#14213d;color:#fff4dc}
+body.game h1{display:none}.row{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.c{width:var(--w);aspect-ratio:5/7;background:#fff;border-radius:7px;display:block;box-shadow:0 4px 10px #0008}
+#table{--w:min(19vw,12vh,110px);position:relative;flex:1;min-height:0;width:100%;max-width:760px;border-radius:38px;border:10px solid #6e4326;background:radial-gradient(ellipse,#23806a,#0f4a41 70%,#0a332e);box-shadow:inset 0 0 0 3px #d9b46a,0 10px 24px #0008}
+body:not(.game) #table,body:not(.game) #chat,body:not(.game) #hand{display:none}
+.pl,.card{position:absolute;transform:translate(-50%,-50%)}.pl{font-size:13px}
+.av{width:min(60px,8vh);aspect-ratio:1;margin:auto;border-radius:50%;border:3px solid #d9b46a;background:#fff4dc;color:#14213d;overflow:hidden;font:700 24px/min(54px,7vh) Georgia}
+.av img{width:100%;height:100%;object-fit:cover;display:block}.on .av{border-color:#ff9f68;box-shadow:0 0 0 6px #ff9f6877}
+.plate{display:inline-block;background:#fff4dc;color:#14213d;border-radius:10px;padding:0 8px;font-weight:700}.on .plate{background:#ff9f68}
+.back{display:flex;justify-content:center}.back i{width:12px;height:18px;margin:0 -2px;border:1px solid #fff;border-radius:2px;background:#8c2332}
+.card.win .c{outline:4px solid #ff9f68}.new{animation:in .4s ease-out}@keyframes in{from{opacity:0;translate:var(--x) var(--y);scale:.6}}
+.deck{position:absolute;left:10px;top:8px;font-size:13px}
+#hand{--w:min(22vw,14vh,105px);display:flex;gap:6px;min-height:calc(var(--w)*1.4 + 14px);align-items:flex-end}
+#hand button{padding:0;border:0;background:none}#hand button:not(:disabled){translate:0 -8px}#hand button:disabled{opacity:.7}
+#msg{margin:2px;background:#fff4dc;color:#14213d;border-radius:18px;padding:3px 14px}
+#chat{width:100%;max-width:560px;font-size:14px}#log{height:44px;overflow-y:auto;text-align:left}#say{display:flex;gap:6px}#txt{flex:1;min-width:0;font-size:16px}</style>
 <h1>Lustik</h1><button id="login">Prijava z Googlom</button>
 <div id="lobby" hidden><div class="row"><button id="make">Nova soba</button><input id="code" placeholder="koda sobe" size="9"><button id="join">Pridruži se</button></div></div>
-<p id="msg"></p><button id="start" hidden></button><div class="row" id="who"></div><div class="row" id="table"></div><div class="row" id="hand"></div>
+<div id="msg"></div><button id="start" hidden></button><div id="table"></div><div id="hand"></div>
+<div id="chat"><div id="log"></div><div id="say"><input id="txt" maxlength="120" placeholder="Sporočilo soigralcem"><button id="send">Pošlji</button></div></div>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -17,7 +32,7 @@ let me,room,code,timer;
 const img=c=>`<img class="c" src="${CARDS[c]}" alt="${c}">`,rank=c=>c.slice(0,-1),pts=c=>['A','10'].includes(rank(c));
 const esc=t=>t.replace(/[&<>"]/g,'');
 $('login').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$('msg').textContent='Prijava ni uspela: '+e.code);
-onAuthStateChanged(auth,u=>{if(!u)return;me={id:u.uid,n:esc((u.displayName||'Igralec').split(' ')[0])};$('login').hidden=true;$('lobby').hidden=false});
+onAuthStateChanged(auth,u=>{if(!u)return;me={id:u.uid,img:u.photoURL||'',n:esc((u.displayName||'Igralec').split(' ')[0])};$('login').hidden=true;$('lobby').hidden=false});
 const change=f=>runTransaction(ref(db,'rooms/'+code),v=>{if(v===null)return v;const r=JSON.parse(v);f(r);return JSON.stringify(r)});
 function enter(c){code=c;$('lobby').hidden=true;onValue(ref(db,'rooms/'+code),s=>{if(!s.exists()){$('msg').textContent='Te sobe ni. Osveži stran.';return}room=JSON.parse(s.val());draw();
 if(!room.p.some(x=>x.id==me.id)&&!room.g&&room.p.length<4)change(r=>{if(!r.g&&r.p.length<4&&!r.p.some(x=>x.id==me.id))r.p.push(me)})},e=>$('msg').textContent='Napaka: '+e.message)}
@@ -26,20 +41,30 @@ $('join').onclick=()=>{const c=$('code').value.trim().toLowerCase();if(/^[a-z0-9
 $('start').onclick=()=>change(r=>{const n=r.p.length;if(n<3||(r.g&&!r.g.over))return;
 let d=[];for(const s of '♠♥♦♣')for(const v of ['7','8','9','10','J','Q','K','A'])if(!(n==3&&v=='8'&&'♠♣'.includes(s)))d.push(v+s);
 for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
-r.g={h:r.p.map(()=>d.splice(0,4)),d,turn:Math.random()*n|0,pot:[],score:Array(n==4?2:n).fill(0),win:0,over:false}});
-const play=c=>change(r=>{const g=r.g,n=r.p.length,i=r.p.findIndex(x=>x.id==me.id);if(g.over||g.turn!=i||g.pot.length>=n||!g.h[i].includes(c))return;
-g.h[i].splice(g.h[i].indexOf(c),1);const lead=g.pot[0]&&rank(g.pot[0].c);if(!lead||rank(c)==lead||rank(c)=='7')g.win=i;g.pot.push({i,c});g.turn=(i+1)%n});
-const finish=()=>change(r=>{const g=r.g,n=r.p.length;if(g.pot.length<n)return;const w=g.win;
+r.g={h:r.p.map(()=>d.splice(0,4)),d,turn:Math.random()*n|0,pot:[],score:Array(n==4?2:n).fill(0),win:0,over:false};quad(r)});
+const play=c=>change(r=>{const g=r.g,n=r.p.length,i=r.p.findIndex(x=>x.id==me.id);if(g.over||g.turn!=i||g.stop||g.pot.length>=n||!g.h[i].includes(c))return;
+g.h[i].splice(g.h[i].indexOf(c),1);const lead=g.pot[0]&&rank(g.pot[0].c);if(!lead||rank(c)==lead||rank(c)=='7')g.win=i;g.pot.push({i,c});g.turn=(i+1)%n;g.last=[...(g.last||[]),rank(c)].slice(-4);if(g.last.length==4&&g.last.every(x=>x==rank(c))){g.stop=true;g.why='Padle so 4 enake karte.'}});
+const finish=()=>change(r=>{const g=r.g,n=r.p.length;if(g.over||(!g.stop&&g.pot.length<n))return;const w=g.win;
 g.score[n==4?w%2:w]+=g.pot.filter(x=>pts(x.c)).length*10+(!g.d.length&&g.h.every(h=>!h.length)?10:0);
 while(g.d.length&&g.h[w].length<4)for(let k=0;k<n&&g.d.length;k++)g.h[(w+k)%n].push(g.d.pop());
-g.pot=[];g.turn=w;g.over=g.h.every(h=>!h.length)});
-function draw(){const g=room.g,n=room.p.length,i=room.p.findIndex(x=>x.id==me.id),full=g&&g.pot.length==n;
+g.pot=[];g.turn=w;g.over=g.stop||g.h.every(h=>!h.length);if(!g.over)quad(r)});
+function quad(r){const g=r.g,p=g.h.findIndex(h=>h.length==4&&h.every(c=>rank(c)==rank(h[0])));if(p>=0){g.over=true;g.champ=p;g.why=r.p[p].n+' ima 4 enake v roki in zmaga!'}}
+let seen=new Set(),lastChat='';
+const SEAT={3:[[50,93],[12,45],[88,45]],4:[[50,93],[11,48],[50,13],[89,48]]},PLAY=[[50,68,0,90],[30,48,-90,0],[50,37,0,-90],[70,48,90,0]];
+function draw(){const g=room.g,n=room.p.length,i=room.p.findIndex(x=>x.id==me.id),full=g&&(g.pot.length==n||g.stop);
+document.body.classList.toggle('game',!!g);
 if(i<0&&g){$('msg').textContent='Igra v tej sobi že teče.';return}
-$('who').innerHTML=room.p.map((x,k)=>`<span class="p ${g&&!g.over&&g.turn==k&&!full?'on':''}">${esc(x.n)}${g?': '+g.score[n==4?k%2:k]:''}</span>`).join('');
+const team=k=>n==4?k%2:k,rel=k=>(k-Math.max(i,0)+n)%n,at=a=>`left:${a[0]}%;top:${a[1]}%`;
+const now=new Set();
+$('table').innerHTML=g?room.p.map((x,k)=>`<div class="pl ${!g.over&&g.turn==k&&!full?'on':''}" style="${at(SEAT[n==4?4:3][rel(k)])}"><div class="av">${x.img?`<img src="${esc(x.img)}" referrerpolicy="no-referrer" alt="">`:esc(x.n)[0]}</div><span class="plate">${k==i?'Ti':esc(x.n)}: ${g.score[team(k)]}</span>${k==i?'':`<div class="back">${'<i></i>'.repeat(g.h[k].length)}</div>`}</div>`).join('')+g.pot.map(x=>{const r=rel(x.i),p=PLAY[n==3&&r==2?3:r];now.add(x.c);return `<div class="card ${x.i==g.win?'win':''}" style="${at(p)}"><div class="${seen.has(x.c)?'':'new'}" style="--x:${p[2]}px;--y:${p[3]}px">${img(x.c)}</div></div>`}).join('')+`<div class="deck">Kupček: ${g.d.length}</div>`:'';
+seen=now;
 $('start').hidden=!(i==0&&n>=3&&(!g||g.over));$('start').textContent=g?'Nova partija':'Začni igro';
-$('table').innerHTML=g?g.pot.map(x=>`<figure>${img(x.c)}${esc(room.p[x.i].n)}${x.i==g.win?' ★':''}</figure>`).join(''):'';
-$('hand').innerHTML=g&&i>=0?g.h[i].map(c=>`<button data-c="${c}" ${g.turn==i&&!full?'':'disabled'}>${img(c)}</button>`).join(''):'';
+$('hand').innerHTML=g&&i>=0?g.h[i].map(c=>`<button data-c="${c}" ${!g.over&&g.turn==i&&!full?'':'disabled'}>${img(c)}</button>`).join(''):'';
 [...$('hand').children].forEach(b=>b.onclick=()=>play(b.dataset.c));
-$('msg').textContent=!g?`Koda sobe: ${code}. Igralcev: ${n} (potrebni 3 ali 4).`:g.over?'Konec partije. Točke so zgoraj.':full?`${room.p[g.win].n} pobere štih.`:g.turn==i?'Ti si na potezi.':`Na potezi: ${room.p[g.turn].n}`+(n==4?' · v parih sedita nasproti':'');
-clearTimeout(timer);if(full)timer=setTimeout(finish,i==g.win?1800:4000)}
+let end='';if(g&&g.over){const m=Math.max(...g.score),top=g.champ!=null?[team(g.champ)]:g.score.flatMap((p,k)=>p==m?[k]:[]);end=(g.why?g.why+' ':'')+(top.length>1?'Izenačeno.':top[0]==team(i)?'Zmaga!':'Tokrat zmaga nasprotnik.')}
+$('msg').textContent=!g?`Koda sobe: ${code}. Igralci: ${room.p.map(x=>x.n).join(', ')} (potrebni 3 ali 4).`:g.over?end:full?`${room.p[g.win].n} pobere štih.`:g.turn==i?'Ti si na potezi.':`Na potezi: ${room.p[g.turn].n}`;
+const chat=(room.chat||[]).join('\n');if(chat!=lastChat){lastChat=chat;$('log').textContent='';for(const t of room.chat||[]){const d=document.createElement('div');d.textContent=t;$('log').append(d)}$('log').scrollTop=1e6}
+clearTimeout(timer);if(full&&!g.over)timer=setTimeout(finish,i==g.win?1800:4000)}
+$('send').onclick=()=>{const t=$('txt').value.trim();if(!t||!room)return;$('txt').value='';change(r=>{r.chat=[...(r.chat||[]),me.n+': '+t].slice(-20)})};
+$('txt').onkeydown=e=>{if(e.key=='Enter')$('send').onclick()};
 </script></html>
